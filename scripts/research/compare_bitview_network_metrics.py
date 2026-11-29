@@ -211,7 +211,8 @@ def main():
             "transaction_last_day": max(tx_daily) if tx_daily else None,
         },
         "comparisons": comparisons,
-        "periods": [{"start": start, "end": end} for start, end in periods],\n        "period_comparisons": period_comparisons,
+        "periods": [{"start": start, "end": end} for start, end in periods],
+        "period_comparisons": period_comparisons,
         "method_notes": [
             "Bitview daily indexes represent UTC calendar periods, but fees and coinbase totals are trailing 24-hour windows sampled at the final block of the daily period; boundaries may differ from UTC-day totals in reference datasets.",
             "Transaction counts are summed from per-block tx_count using block_day1 UTC-day indexes.",
