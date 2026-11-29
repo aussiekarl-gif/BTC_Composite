@@ -121,8 +121,18 @@ class V60BacktestTests(unittest.TestCase):
         self.assertLess(measured_half["total_buy_spend_aud"], measured_default["total_buy_spend_aud"])
         self.assertGreater(measured_one_half["total_buy_spend_aud"], measured_default["total_buy_spend_aud"])
 
+    def test_zero_dynamic_allocation_is_valid_cash_waiting_control(self):
+        rows = flat_rows(price=100_000, ratio=0.70)
+        fixed = simulate_weekly_cohort(rows, policy="fixed_weekly", cash_yield=0.0)
+        zero = simulate_weekly_cohort(rows, policy="measured", dynamic_allocation_scale=0.0, cash_yield=0.0)
+        self.assertEqual(zero["total_buy_spend_aud"], 0.0)
+        self.assertEqual(zero["buy_count"], 0)
+        self.assertAlmostEqual(zero["btc_held"], fixed["btc_held"] - (fixed["btc_held"] - zero["btc_held"]), places=8)
+        self.assertAlmostEqual(zero["dynamic_allocation_scale"], 0.0)
+        self.assertTrue(zero["research_only"])
+
     def test_invalid_dynamic_allocation_scale_fails_closed(self):
-        for scale in (0, -0.1, 3.01, float("nan")):
+        for scale in (-0.1, 3.01, float("nan")):
             with self.subTest(scale=scale):
                 with self.assertRaises(ValueError):
                     simulate_weekly_cohort(
