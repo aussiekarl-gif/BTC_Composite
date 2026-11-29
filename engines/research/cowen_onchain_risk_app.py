@@ -311,6 +311,16 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
+def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.38):
+    """Return the paper-coordinate tip for a Cowen-style 0–1 semicircle needle."""
+    bounded = float(np.clip(value, 0.0, 1.0))
+    angle = np.pi * (1.0 - bounded)
+    return (
+        center[0] + radius * float(np.cos(angle)),
+        center[1] + radius * float(np.sin(angle)),
+    )
+
+
 def _risk_gauge(value, title, *, height=220, available=True):
     """Render the single 0–1 summary gauge; hide numeric value when unavailable."""
     import plotly.graph_objects as go
@@ -321,7 +331,9 @@ def _risk_gauge(value, title, *, height=220, available=True):
         title={"text": title, "font": {"size": 15}},
         gauge={
             "axis": {"range": [0, 1], "tickvals": [0, .2, .4, .6, .8, 1]},
-            "bar": {"color": "#dce5ec" if available else "#050505", "thickness": .22},
+            # Hide Plotly's native bar; the explicit paper-coordinate needle below
+            # gives the gauge a clear Cowen-style pointer and central pivot.
+            "bar": {"color": "#050505", "thickness": .01},
             "bgcolor": "#050505",
             "borderwidth": 0,
             "steps": [
@@ -337,6 +349,21 @@ def _risk_gauge(value, title, *, height=220, available=True):
         margin=dict(l=12, r=12, t=42, b=8),
         paper_bgcolor="#050505", font=dict(color="#f1f5f9"),
     )
+    if available:
+        needle_x, needle_y = _gauge_needle_endpoint(value)
+        gauge.add_shape(
+            type="line", xref="paper", yref="paper",
+            x0=0.5, y0=0.14, x1=needle_x, y1=needle_y,
+            line=dict(color="#f4f7fa", width=4),
+            layer="above",
+        )
+        gauge.add_shape(
+            type="circle", xref="paper", yref="paper",
+            x0=0.482, y0=0.122, x1=0.518, y1=0.158,
+            line=dict(color="#1b222a", width=1),
+            fillcolor="#f4f7fa",
+            layer="above",
+        )
     if not available:
         gauge.add_annotation(
             text="INCOMPLETE — 6 inputs required",
