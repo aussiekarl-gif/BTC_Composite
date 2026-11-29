@@ -398,27 +398,9 @@ def _risk_gauge(value, title, *, height=220):
 
 st.subheader("Risk gauge overview")
 if six_complete_now:
-    _risk_gauge(latest_total, f"Six-Metric Composite • {six_latest_date:%d %b %Y}", height=270)
+    _risk_gauge(latest_total, f"Research 10 Composite Risk • {six_latest_date:%d %b %Y}", height=270)
 else:
-    st.info("Composite gauge unavailable: the experimental score requires all six active metrics on a common date.")
-
-gauge_metrics = [
-    ("Puell Multiple", "puell_multiple"),
-    ("MVRV", "mvrv"),
-    ("MVRV Z-Score", "mvrv_z_score"),
-    ("Transaction Fees", "transaction_fees"),
-    ("Terminal Price", "terminal_price"),
-    ("MCTC", "mctc"),
-]
-gauge_cols = st.columns(3)
-for gauge_col, (gauge_label, gauge_metric) in zip(gauge_cols * 2, gauge_metrics):
-    with gauge_col:
-        gauge_values = risk_frame[gauge_metric].dropna() if gauge_metric in risk_frame else pd.Series(dtype=float)
-        if not gauge_values.empty:
-            gauge_date = gauge_values.index.max()
-            _risk_gauge(float(gauge_values.loc[gauge_date]), f"{gauge_label} • {gauge_date:%d %b %Y}", height=200)
-        else:
-            st.caption(f"{gauge_label}: no validated risk history available")
+    st.info("Summary gauge unavailable: the experimental score requires all six active metrics on a common date.")
 
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
