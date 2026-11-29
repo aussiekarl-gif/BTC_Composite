@@ -2,6 +2,11 @@ name: Bitview research series discovery
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["research/bitview-source-discovery"]
+    paths:
+      - ".github/workflows/bitview_series_discovery.yml"
+      - "scripts/research/discover_bitview_series.py"
   pull_request:
     branches: [main]
     paths:
