@@ -301,8 +301,11 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertIn('mode="gauge+number"', app_source)
         self.assertIn("if six_complete_now:", app_source)
         self.assertIn("Composite gauge unavailable", app_source)
-        self.assertIn("gauge_values = risk_frame[gauge_metric].dropna()", app_source)
-        self.assertIn("gauge_date = gauge_values.index.max()", app_source)
+        self.assertIn("Research 10 Composite Risk", app_source)
+        overview = app_source.split('st.subheader("Risk gauge overview")', 1)[1].split("control1, control2, control3", 1)[0]
+        self.assertEqual(overview.count("_risk_gauge("), 1)
+        self.assertNotIn("gauge_metrics =", overview)
+        self.assertNotIn("gauge_cols =", overview)
         self.assertIn("Puell Multiple", app_source)
         self.assertIn("Transaction Fees", app_source)
         self.assertIn("Terminal Price", app_source)
