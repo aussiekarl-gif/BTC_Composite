@@ -302,14 +302,12 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertIn("if six_complete_now:", app_source)
         self.assertIn("INCOMPLETE — 6 inputs required", app_source)
         self.assertIn("Research 10 — Summary Risk Gauge", app_source)
-        # Regression guard: the single gauge must occupy the reserved top-of-page
-        # slot, not be rendered after source cards/controls where it is easy to miss.
-        slot_decl = app_source.index("summary_gauge_slot = st.empty()")
-        data_section = app_source.index("DATA_DIR = ROOT / \"data\"")
-        gauge_render = app_source.index("with summary_gauge_slot.container():")
-        self.assertLess(slot_decl, data_section)
-        self.assertGreater(gauge_render, slot_decl)
-        self.assertIn("with summary_gauge_slot.container():", app_source)
+        # Regression guard: render the gauge inline, without deferred placeholders.
+        gauge_render = app_source.index('st.subheader("Research 10 — Summary Risk Gauge")')
+        controls_render = app_source.index("control1, control2, control3")
+        self.assertLess(gauge_render, controls_render)
+        self.assertNotIn("summary_gauge_slot", app_source)
+        self.assertIn("Gauge-rendering revision #443 • Research-only", app_source)
         gauge_section = app_source.split('st.subheader("Research 10 — Summary Risk Gauge")', 1)[1].split("control1, control2, control3", 1)[0]
         self.assertEqual(gauge_section.count("_risk_gauge("), 2)
         self.assertNotIn("gauge_metrics =", gauge_section)
