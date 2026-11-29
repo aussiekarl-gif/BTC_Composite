@@ -293,5 +293,21 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertEqual(result.loc[dates[0], "status"], "COMPLETE — SIX-METRIC RESEARCH ONLY")
 
 
+    def test_research_10_dashboard_renders_composite_and_component_gauges(self):
+        from pathlib import Path
+
+        app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
+        self.assertIn("def _risk_gauge(value, title, *, height=220):", app_source)
+        self.assertIn('mode="gauge+number"', app_source)
+        self.assertIn("if six_complete_now:", app_source)
+        self.assertIn("Composite gauge unavailable", app_source)
+        self.assertIn("gauge_values = risk_frame[gauge_metric].dropna()", app_source)
+        self.assertIn("gauge_date = gauge_values.index.max()", app_source)
+        self.assertIn("Puell Multiple", app_source)
+        self.assertIn("Transaction Fees", app_source)
+        self.assertIn("Terminal Price", app_source)
+        self.assertIn("MCTC", app_source)
+        self.assertIn("import plotly.graph_objects as go", app_source)
+
 if __name__ == "__main__":
     unittest.main()
