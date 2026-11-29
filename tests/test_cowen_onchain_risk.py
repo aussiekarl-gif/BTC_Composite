@@ -297,15 +297,15 @@ class CowenOnchainRiskTests(unittest.TestCase):
         from pathlib import Path
 
         app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
-        self.assertIn("def _risk_gauge(value, title, *, height=220):", app_source)
-        self.assertIn('mode="gauge+number"', app_source)
+        self.assertIn("def _risk_gauge(value, title, *, height=220, available=True):", app_source)
+        self.assertIn('mode="gauge+number" if available else "gauge"', app_source)
         self.assertIn("if six_complete_now:", app_source)
-        self.assertIn("Summary gauge unavailable", app_source)
-        self.assertIn("Research 10 Composite Risk", app_source)
-        overview = app_source.split('st.subheader("Risk gauge overview")', 1)[1].split("control1, control2, control3", 1)[0]
-        self.assertEqual(overview.count("_risk_gauge("), 1)
-        self.assertNotIn("gauge_metrics =", overview)
-        self.assertNotIn("gauge_cols =", overview)
+        self.assertIn("INCOMPLETE — 6 inputs required", app_source)
+        self.assertIn("Research 10 — Summary Risk Gauge", app_source)
+        gauge_section = app_source.split('st.subheader("Research 10 — Summary Risk Gauge")', 1)[1].split("control1, control2, control3", 1)[0]
+        self.assertEqual(gauge_section.count("_risk_gauge("), 2)
+        self.assertNotIn("gauge_metrics =", gauge_section)
+        self.assertNotIn("gauge_cols =", gauge_section)
         self.assertIn("Puell Multiple", app_source)
         self.assertIn("Transaction Fees", app_source)
         self.assertIn("Terminal Price", app_source)
