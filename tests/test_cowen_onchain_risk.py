@@ -303,6 +303,8 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertIn('type="line", xref="paper", yref="paper"', app_source)
         self.assertIn('type="circle", xref="paper", yref="paper"', app_source)
         self.assertIn('"bar": {"color": "#050505", "thickness": .01}', app_source)
+        self.assertIn('"tickvals": [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1]', app_source)
+        self.assertIn('"1.0"]', app_source)
 
     def test_research_10_dashboard_renders_single_summary_gauge(self):
         from pathlib import Path
