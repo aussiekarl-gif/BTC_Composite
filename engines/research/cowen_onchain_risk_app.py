@@ -94,7 +94,7 @@ st.markdown(
 # Reserve a top-of-page location for the single summary gauge. The data-dependent
 # gauge is populated later, but Streamlit renders it here rather than halfway
 # down the dashboard after source cards and weight controls.
-summary_gauge_slot = st.container()
+summary_gauge_slot = st.empty()
 
 DATA_DIR = ROOT / "data"
 
@@ -406,7 +406,7 @@ def _risk_gauge(value, title, *, height=220, available=True):
         )
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
 
-with summary_gauge_slot:
+with summary_gauge_slot.container():
     st.subheader("Research 10 — Summary Risk Gauge")
     if six_complete_now:
         _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270, available=True)
