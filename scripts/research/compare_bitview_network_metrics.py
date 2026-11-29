@@ -91,7 +91,7 @@ def to_daily_map(values):
     return {daily_index_to_date(i): number(v) for i, v in enumerate(values)}
 
 
-def compare(label, candidate, reference, reference_name):
+def compare(label, candidate, reference, reference_name, worst_limit=5):
     common = sorted(candidate.keys() & reference.keys())
     pairs = [(candidate[d], reference[d], d) for d in common if candidate[d] is not None and reference[d] is not None]
     if not pairs:
@@ -102,7 +102,7 @@ def compare(label, candidate, reference, reference_name):
     corr = None if sx == 0 or sy == 0 else sum((a-mean_x)*(b-mean_y) for a,b in zip(x,y))/(len(x)*sx*sy)
     nonzero = [(a,b,d) for a,b,d in pairs if abs(b) > 1e-12]
     ape = [abs(a-b)/abs(b)*100 for a,b,d in nonzero]
-    worst = sorted(((abs(a-b)/abs(b)*100, d, a, b) for a,b,d in nonzero), reverse=True)[:5]
+    worst = sorted(((abs(a-b)/abs(b)*100, d, a, b) for a,b,d in nonzero), reverse=True)[:worst_limit]
     return {
         "metric": label,
         "reference": reference_name,
@@ -170,16 +170,30 @@ def main():
 
     # Bitview hash rate is hashes/second; convert to TH/s to match Aethereal.
     bitview_hash_ths = {d: v/1e12 if v is not None else None for d,v in daily_series["hashrate_hs"].items()}
-    comparisons = [
-        compare("Bitview rolling-24h fees BTC vs Aethereal daily fees BTC", daily_series["fees_btc"], aeth_fees, "Aethereal snapshot"),
-        compare("Bitview rolling-24h fees BTC vs Coin Metrics FeeTotNtv", daily_series["fees_btc"], cm_fees, "Coin Metrics Community"),
-        compare("Bitview rolling-24h fees USD vs Aethereal fees BTC x daily price (approx)", daily_series["fees_usd"], {d:(aeth_fees[d]*number(aeth[d].get("price_usd")) if aeth_fees.get(d) is not None and number(aeth[d].get("price_usd")) is not None else None) for d in aeth}, "Aethereal snapshot"),
-        compare("Bitview 24h coinbase payout USD vs Aethereal miner revenue", daily_series["coinbase_usd"], aeth_revenue, "Aethereal snapshot"),
-        compare("Bitview 24h coinbase payout USD vs Coin Metrics derived total miner revenue", daily_series["coinbase_usd"], cm_revenue, "Coin Metrics derived estimate"),
-        compare("Bitview 24h coinbase payout BTC vs Coin Metrics derived total miner revenue BTC", daily_series["coinbase_btc"], cm_revenue_btc, "Coin Metrics derived estimate"),
-        compare("Bitview daily hash rate TH/s vs Aethereal hash rate TH/s", bitview_hash_ths, aeth_hash, "Aethereal snapshot"),
-        compare("Bitview block-grouped UTC transactions/day vs Aethereal transactions/day", tx_daily, aeth_tx, "Aethereal snapshot"),
+    comparison_inputs = [
+        ("Bitview rolling-24h fees BTC vs Aethereal daily fees BTC", daily_series["fees_btc"], aeth_fees, "Aethereal snapshot"),
+        ("Bitview rolling-24h fees BTC vs Coin Metrics FeeTotNtv", daily_series["fees_btc"], cm_fees, "Coin Metrics Community"),
+        ("Bitview rolling-24h fees USD vs Aethereal fees BTC x daily price (approx)", daily_series["fees_usd"], {d:(aeth_fees[d]*number(aeth[d].get("price_usd")) if aeth_fees.get(d) is not None and number(aeth[d].get("price_usd")) is not None else None) for d in aeth}, "Aethereal snapshot"),
+        ("Bitview 24h coinbase payout USD vs Aethereal miner revenue", daily_series["coinbase_usd"], aeth_revenue, "Aethereal snapshot"),
+        ("Bitview 24h coinbase payout USD vs Coin Metrics derived total miner revenue", daily_series["coinbase_usd"], cm_revenue, "Coin Metrics derived estimate"),
+        ("Bitview 24h coinbase payout BTC vs Coin Metrics derived total miner revenue BTC", daily_series["coinbase_btc"], cm_revenue_btc, "Coin Metrics derived estimate"),
+        ("Bitview daily hash rate TH/s vs Aethereal hash rate TH/s", bitview_hash_ths, aeth_hash, "Aethereal snapshot"),
+        ("Bitview block-grouped UTC transactions/day vs Aethereal transactions/day", tx_daily, aeth_tx, "Aethereal snapshot"),
     ]
+    comparisons = [compare(*item) for item in comparison_inputs]
+    periods = (
+        ("2009-01-01", "2012-12-31"),
+        ("2013-01-01", "2016-12-31"),
+        ("2017-01-01", "2020-12-31"),
+        ("2021-01-01", "2023-12-31"),
+        ("2024-01-01", "2026-11-29"),
+    )
+    period_comparisons = []
+    for label, candidate, reference, reference_name in comparison_inputs:
+        for start, end in periods:
+            c_period = {d:v for d,v in candidate.items() if start <= d <= end}
+            r_period = {d:v for d,v in reference.items() if start <= d <= end}
+            period_comparisons.append(compare(f"{label} ({start[:4]}-{end[:4]})", c_period, r_period, reference_name, worst_limit=3))
     report = {
         "purpose": "Research-only matched-date quantitative source comparison. No integration or strategy changes.",
         "attribution": ATTRIBUTION,
@@ -197,6 +211,8 @@ def main():
             "transaction_last_day": max(tx_daily) if tx_daily else None,
         },
         "comparisons": comparisons,
+        "periods": [{"start": start, "end": end} for start, end in periods],
+        "period_comparisons": period_comparisons,
         "method_notes": [
             "Bitview daily indexes represent UTC calendar periods, but fees and coinbase totals are trailing 24-hour windows sampled at the final block of the daily period; boundaries may differ from UTC-day totals in reference datasets.",
             "Transaction counts are summed from per-block tx_count using block_day1 UTC-day indexes.",

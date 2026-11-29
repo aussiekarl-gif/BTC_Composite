@@ -2,11 +2,6 @@ name: Bitview research quantitative comparison
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["research/bitview-quantitative-comparison"]
-    paths:
-      - ".github/workflows/bitview_quantitative_comparison.yml"
-      - "scripts/research/compare_bitview_network_metrics.py"
   pull_request:
     branches: [main]
     paths:
