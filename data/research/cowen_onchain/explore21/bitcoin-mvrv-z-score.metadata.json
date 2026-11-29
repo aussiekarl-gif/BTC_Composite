@@ -5,11 +5,11 @@
   "source_csv_url": "https://charts.explore21.com/data/bitcoin-mvrv-z-score.csv",
   "method_version": 1,
   "license": "CC BY 4.0",
-  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-mvrv-z-score, accessed 2026-11-28",
-  "retrieved_at_utc": "2026-11-28T23:01:04.632509+00:00",
+  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-mvrv-z-score, accessed 2026-11-29",
+  "retrieved_at_utc": "2026-11-29T03:45:31.609859+00:00",
   "first_date_utc": "2011-09-16",
-  "last_date_utc": "2026-11-27",
-  "observations": 5552,
+  "last_date_utc": "2026-11-28",
+  "observations": 5553,
   "columns": [
     "mvrv_z_score",
     "btc_close_usd"
@@ -18,6 +18,6 @@
     "mvrv_z_score": 0,
     "btc_close_usd": 0
   },
-  "sha256_csv": "7d7fc27f0f21c8481b767c0ef2f980a32e816d903041b695a38be22cc1d87524",
+  "sha256_csv": "f221614e1081f5d3fea6e4135ab20c5e12891788d5f0e358a495702750afed44",
   "historical_vintage_note": "Explore21's published point-in-time vintages begin 2026-11-18; earlier historical rows are not verified historical vintages."
 }
