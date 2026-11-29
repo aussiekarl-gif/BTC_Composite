@@ -22,7 +22,7 @@ def main():
     health = get_json("/health")
     counts = get_json("/api/series/count")
     indexes = get_json("/api/series/indexes")
-    queries = ("transactions", "transaction count", "daily transactions", "tx_count", "transactions_count", "count transactions", "block transaction count", "txs per block", "transaction fees", "miner revenue", "hashrate")
+    queries = ("transactions", "transaction count", "daily transactions", "tx_count", "transactions_count", "count transactions", "block transaction count", "txs per block", "transaction fees", "fees sum 24h", "fees daily", "miner revenue", "coinbase sum 24h", "miner revenue 24h", "hashrate")
     discovery = {}
     chosen = []
     for q in queries:
