@@ -91,7 +91,7 @@ def to_daily_map(values):
     return {daily_index_to_date(i): number(v) for i, v in enumerate(values)}
 
 
-def compare(label, candidate, reference, reference_name, worst_limit=5)
+def compare(label, candidate, reference, reference_name, worst_limit=5):
     common = sorted(candidate.keys() & reference.keys())
     pairs = [(candidate[d], reference[d], d) for d in common if candidate[d] is not None and reference[d] is not None]
     if not pairs:
