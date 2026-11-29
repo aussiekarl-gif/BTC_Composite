@@ -313,6 +313,8 @@ for row_start in range(0, len(COMPONENTS), 3):
 # The seven active components are fixed at weight 1 by default; RHODL and Supply P/L
 # remain visible as zero-weight diagnostics. Missing data never becomes a zero score.
 st.subheader("On-Chain Metrics Historical Risk")
+# Reserve the summary gauge location near the top; data is calculated below.
+research10_gauge_slot = st.empty()
 
 short_names = {
     "puell_multiple": "Puell",
@@ -396,11 +398,12 @@ def _risk_gauge(value, title, *, height=220):
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
 
 
-st.subheader("Risk gauge overview")
 if six_complete_now:
-    _risk_gauge(latest_total, f"Research 10 Composite Risk • {six_latest_date:%d %b %Y}", height=270)
+    with research10_gauge_slot.container():
+        st.subheader("Research 10 Summary Risk")
+        _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270)
 else:
-    st.info("Summary gauge unavailable: the experimental score requires all six active metrics on a common date.")
+    research10_gauge_slot.info("Research 10 summary gauge unavailable: six metrics must overlap on a valid date.")
 
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
