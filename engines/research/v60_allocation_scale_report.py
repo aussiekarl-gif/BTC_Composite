@@ -1,8 +1,8 @@
 """Historical V6.0 base-allocation scale sensitivity.
 
-Tests slower/faster versions of the measured 20/25/30 ladder. Fixed weekly DCA
-is matched by cohort, initial capital, reserve, gross cash yield and cumulative
-spend cap. This is retrospective research, not a live recommendation.
+Tests the measured 20/25/30 ladder from zero (cash-waiting control) through
+higher allocation scales. Fixed weekly DCA is matched by cohort, initial
+capital, reserve, gross cash yield and cumulative spend cap. Research only.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from engines.research.v60_historical_report import (
     load_btc_daily, fetch_usd_per_aud, assign_validation_split,
 )
 
-SCALES = (0.5, 0.75, 1.0, 1.25, 1.5)
+SCALES = (0.0, 0.5, 0.75, 1.0, 1.25, 1.5)
 CASH_FLOOR_PCTS = (0.0, 30.0)
 CUMULATIVE_CAPS = (None, 40.0, 50.0, 60.0, 70.0)
 CASH_YIELDS = (0.0, 0.05)
@@ -137,7 +137,6 @@ def summarise_scale_results(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_report(output_dir: Path) -> dict:
-    root = Path(__file__).resolve().parents[2]
     btc, btc_hash, btc_end = load_btc_daily()
     fx, fx_hash = fetch_usd_per_aud(date(2016, 1, 1), pd.Timestamp(btc.index[-1]).date())
     weekly = build_weekly_execution_rows(btc, fx, first_execution_date=date(2017, 1, 1))
@@ -167,9 +166,10 @@ def build_report(output_dir: Path) -> dict:
         "protected_cash_floors_pct_initial_cash": list(CASH_FLOOR_PCTS),
         "cumulative_spend_caps_pct_initial_cash": ["uncapped", 40, 50, 60, 70],
         "dynamic_allocation_scales": list(SCALES),
-        "threshold_sets_tested": {name: list(values) for name, values in THRESHOLD_SETS.items()},
         "base_buy_percentages": [2.5 * x for x in SCALES],
         "top_tier_buy_percentages": [7.5 * x for x in SCALES],
+        "zero_scale_interpretation": "Cash-waiting control; dynamic tier allocations are zero and no dynamic buys occur.",
+        "threshold_sets_tested": {name: list(values) for name, values in THRESHOLD_SETS.items()},
         "benchmark": "fixed weekly DCA under the identical starting capital, reserve, gross cash yield and cumulative spending cap",
         "limitations": [
             "Historical BTC export ends 2026-10-05 and is not a contemporaneous point-in-time vintage.",

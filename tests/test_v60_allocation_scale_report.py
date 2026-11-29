@@ -30,10 +30,16 @@ def sample_rows():
 class V60AllocationScaleReportTests(unittest.TestCase):
     def test_scales_are_matched_to_fixed_dca_by_cap_and_reserve(self):
         results = build_scale_results(sample_rows())
-        self.assertEqual(len(results), 420)
+        self.assertEqual(len(results), 500)
         fixed = results.loc[results["policy"] == "fixed_weekly"]
         self.assertEqual(len(fixed), 20)
-        for _, row in results.loc[results["policy"] == "measured"].iterrows():
+        dynamic = results.loc[results["policy"] == "measured"]
+        self.assertEqual(len(dynamic), 480)
+        zero = dynamic.loc[dynamic["dynamic_allocation_scale"] == 0.0]
+        self.assertEqual(len(zero), 80)
+        self.assertTrue((zero["total_buy_spend_aud"] == 0.0).all())
+        self.assertTrue((zero["buy_count"] == 0).all())
+        for _, row in dynamic.iterrows():
             peers = fixed.loc[
                 (fixed["cash_yield"] == row["cash_yield"])
                 & (fixed["protected_cash_floor_pct_initial_cash"] == row["protected_cash_floor_pct_initial_cash"])
@@ -45,12 +51,16 @@ class V60AllocationScaleReportTests(unittest.TestCase):
             ]
             self.assertEqual(len(peers), 1)
 
-    def test_summary_reports_scale_and_downside_metrics(self):
+    def test_summary_reports_zero_scale_and_downside_metrics(self):
         summary = summarise_scale_results(build_scale_results(sample_rows()))
-        self.assertEqual(len(summary), 400)
+        self.assertEqual(len(summary), 480)
         self.assertTrue((summary["split"] == "train").all())
         self.assertEqual(set(summary["cash_yield_annual_pct"]), {0.0, 5.0})
-        self.assertEqual(set(summary["dynamic_allocation_scale"]), {0.5, 0.75, 1.0, 1.25, 1.5})
+        self.assertEqual(set(summary["dynamic_allocation_scale"]), {0.0, 0.5, 0.75, 1.0, 1.25, 1.5})
+        zero = summary.loc[summary["dynamic_allocation_scale"] == 0.0]
+        self.assertEqual(len(zero), 80)
+        self.assertTrue((zero["median_total_buy_spend_aud"] == 0.0).all())
+        self.assertTrue((zero["median_cash_remaining_aud"] > 0.0).all())
         self.assertIn("p10_final_equity_uplift_vs_matched_fixed_pct", summary.columns)
         self.assertEqual(set(summary["threshold_set"]), set(THRESHOLD_SETS))
         self.assertTrue(summary["cohorts_overlap"].all())
