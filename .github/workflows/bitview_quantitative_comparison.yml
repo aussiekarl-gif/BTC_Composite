@@ -1,0 +1,27 @@
+name: Bitview research quantitative comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["research/bitview-quantitative-comparison"]
+    paths:
+      - ".github/workflows/bitview_quantitative_comparison.yml"
+      - "scripts/research/compare_bitview_network_metrics.py"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/bitview_quantitative_comparison.yml"
+      - "scripts/research/compare_bitview_network_metrics.py"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout research comparison
+        uses: actions/checkout@v4
+      - name: Run matched-date source comparison
+        run: python scripts/research/compare_bitview_network_metrics.py
