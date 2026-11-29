@@ -3,7 +3,7 @@ name: Bitcoin revenue methodology research validation
 on:
   workflow_dispatch:
   push:
-    branches: ["research/bitview-revenue-methodology"]
+    branches: ["research/aeth-revenue-actual-block-validation"]
     paths:
       - ".github/workflows/bitview_revenue_methodology.yml"
       - "scripts/research/validate_aethereal_revenue_method.py"
