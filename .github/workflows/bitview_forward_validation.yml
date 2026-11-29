@@ -2,6 +2,11 @@ name: Bitview research forward validation
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["research/bitview-forward-validation"]
+    paths:
+      - ".github/workflows/bitview_forward_validation.yml"
+      - "scripts/research/bitview_forward_validation.py"
   schedule:
     - cron: "0 0 * * 1"
   pull_request:
