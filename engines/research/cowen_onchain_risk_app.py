@@ -91,6 +91,14 @@ st.markdown(
     "Missing components are left missing; the experimental six-metric score requires all six inputs."
 )
 
+
+st.subheader("Research 10 — Summary Risk Gauge")
+if six_complete_now:
+    _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270, available=True)
+else:
+    _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
+    st.info("Gauge is visible, but no risk value is shown until all six inputs overlap on a common date.")
+
 DATA_DIR = ROOT / "data"
 
 
@@ -367,17 +375,17 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
-def _risk_gauge(value, title, *, height=220):
-    """Render a compact 0–1 risk gauge with labelled risk zones."""
+def _risk_gauge(value, title, *, height=220, available=True):
+    """Render the single 0–1 summary gauge; hide numeric value when unavailable."""
     import plotly.graph_objects as go
     gauge = go.Figure(go.Indicator(
-        mode="gauge+number",
+        mode="gauge+number" if available else "gauge",
         value=float(value),
         number={"valueformat": ".3f", "font": {"size": 24}},
         title={"text": title, "font": {"size": 15}},
         gauge={
             "axis": {"range": [0, 1], "tickvals": [0, .2, .4, .6, .8, 1]},
-            "bar": {"color": "#dce5ec", "thickness": .22},
+            "bar": {"color": "#dce5ec" if available else "#050505", "thickness": .22},
             "bgcolor": "#050505",
             "borderwidth": 0,
             "steps": [
@@ -393,14 +401,13 @@ def _risk_gauge(value, title, *, height=220):
         margin=dict(l=12, r=12, t=42, b=8),
         paper_bgcolor="#050505", font=dict(color="#f1f5f9"),
     )
+    if not available:
+        gauge.add_annotation(
+            text="INCOMPLETE — 6 inputs required",
+            x=0.5, y=0.45, xref="paper", yref="paper",
+            showarrow=False, font=dict(size=18, color="#f1f5f9"),
+        )
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
-
-
-st.subheader("Risk gauge overview")
-if six_complete_now:
-    _risk_gauge(latest_total, f"Research 10 Composite Risk • {six_latest_date:%d %b %Y}", height=270)
-else:
-    st.info("Summary gauge unavailable: the experimental score requires all six active metrics on a common date.")
 
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
