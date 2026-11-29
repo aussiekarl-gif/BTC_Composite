@@ -369,6 +369,7 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 # overlap. Component gauges use their own latest valid dates without filling.
 def _risk_gauge(value, title, *, height=220):
     """Render a compact 0–1 risk gauge with labelled risk zones."""
+    import plotly.graph_objects as go
     gauge = go.Figure(go.Indicator(
         mode="gauge+number",
         value=float(value),
