@@ -13,7 +13,7 @@ BASE = "https://bitview.space"
 ROOT = "data/research/cowen_onchain"
 AETHEREAL_PATH = f"{ROOT}/bitcoin_network_daily_aethereal.csv"
 COINMETRICS_PATH = f"{ROOT}/coinmetrics_btc_daily_community.csv"
-BLOCK_CHUNK = 50_000
+BLOCK_CHUNK = 10_000
 ATTRIBUTION = "Bitview (bitview.space), CC BY 4.0"
 
 
