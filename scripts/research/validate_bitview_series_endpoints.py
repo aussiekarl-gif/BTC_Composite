@@ -45,7 +45,7 @@ def main():
         base = f"/api/series/{urllib.parse.quote(series, safe='')}/{urllib.parse.quote(index, safe='')}"
         length = get_json(base + "/len")
         latest = get_json(base + "/latest")
-        sample_obj = get_json(base + "?start=-5&end=0")
+        sample_start = max(0, length - 5)\n        sample_obj = get_json(base + f"?start={sample_start}&end={length}")
         samples = unwrap_values(sample_obj)
         if not isinstance(length, int) or length <= 0:
             raise SystemExit(f"Invalid length for {series}/{index}")
@@ -64,7 +64,7 @@ def main():
         results.append({
             "series": series, "index": index, "length": length,
             "latest_present": latest_value is not None,
-            "sample_count": len(samples), "latest_matches_range": True,
+            "sample_count": len(samples), "latest_matches_range": True,\n            "range_response_keys": sorted(sample_obj.keys()) if isinstance(sample_obj, dict) else ["array"],
         })
     print(json.dumps({
         "attribution": "Bitview (bitview.space), data license CC BY 4.0",
