@@ -65,7 +65,8 @@ def main():
         results.append({
             "series": series, "index": index, "length": length,
             "latest_present": latest_value is not None,
-            "sample_count": len(samples), "latest_matches_range": True,\n            "range_response_keys": sorted(sample_obj.keys()) if isinstance(sample_obj, dict) else ["array"],
+            "sample_count": len(samples), "latest_matches_range": True,
+            "range_response_keys": sorted(sample_obj.keys()) if isinstance(sample_obj, dict) else ["array"],
         })
     print(json.dumps({
         "attribution": "Bitview (bitview.space), data license CC BY 4.0",
