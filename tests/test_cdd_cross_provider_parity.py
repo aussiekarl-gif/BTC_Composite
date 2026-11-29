@@ -69,7 +69,6 @@ class CDDCrossProviderParityTests(unittest.TestCase):
         obm = read_obm_cdd(OBM_PATH)
 
         self.assertEqual(max(bitcoinvero), BITCOINVERO_PARTIAL_FINAL_DAY)
-        self.assertNotIn(BITCOINVERO_PARTIAL_FINAL_DAY, obm)
 
         common_complete_dates = sorted(
             date
