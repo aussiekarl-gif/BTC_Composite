@@ -91,9 +91,8 @@ st.markdown(
     "Missing components are left missing; the experimental six-metric score requires all six inputs."
 )
 
-# The single summary gauge is rendered inline as soon as its six-metric result
-# is computed below. Avoid deferred placeholders: live deployment verification
-# showed the placeholder approach was not visible to the user.
+# Render the single summary gauge immediately after the compact, collapsed weight controls.
+# Keep historical component cards and charts below it so the summary is visible on page entry.
 
 DATA_DIR = ROOT / "data"
 
@@ -245,7 +244,7 @@ c2.metric("Dashboard completeness", f"{active_available / 7:.0%}")
 c3.metric("Latest source date", latest_date.strftime("%d %b %Y") if latest_date is not None else "Unavailable")
 c4.metric("Composite score", "NOT CALCULATED")
 st.caption("Completeness is assessed on the common latest source date. Cards show each metric's own latest valid date. No missing values are carried forward.")
-with st.expander("Source freshness and acquisition health", expanded=True):
+with st.expander("Source freshness and acquisition health", expanded=False):
     st.caption("Freshness is based on retrieval timestamp (≤3 days) and latest observation date (≤2 days). This reports local snapshot metadata, not a live provider probe.")
     st.dataframe(onchain_source_health(), hide_index=True, use_container_width=True)
 
@@ -253,105 +252,46 @@ with st.expander("Source freshness and acquisition health", expanded=True):
 if load_error:
     st.error(f"Local source files could not be loaded: {load_error}")
 
-st.subheader("Historical risk components")
-st.caption("The layout follows Cowen's component-slider concept. Scores below are transparent five-year prior-only percentiles, not Cowen's proprietary slider transformations.")
-for row_start in range(0, len(COMPONENTS), 3):
-    cols = st.columns(3)
-    for col, (label, metric, weight, description) in zip(cols, COMPONENTS[row_start:row_start + 3]):
+with st.expander("Experimental component weights", expanded=False):
+    # Cowen-style historical chart: nine component controls, dual-axis price/risk view.
+    # The seven active components are fixed at weight 1 by default; RHODL and Supply P/L
+    # remain visible as zero-weight diagnostics. Missing data never becomes a zero score.
+    st.subheader("On-Chain Metrics Historical Risk")
+
+    short_names = {
+        "puell_multiple": "Puell",
+        "mvrv": "MVRV",
+        "mvrv_z_score": "MVRV Z",
+        "transaction_fees": "Fees",
+        "terminal_price": "Terminal",
+        "mctc": "MCTC",
+        "mctc_miner": "mCTC",
+        "rhodl_ratio": "RHODL",
+        "supply_pnl": "Supply P/L",
+    }
+    weight_values = {}
+    slider_cols = st.columns(9, gap="small")
+    for col, (label, metric, default_weight, _) in zip(slider_cols, COMPONENTS):
         with col:
-            if metric in series_map and metric in metric_latest_dates:
-                metric_date = metric_latest_dates[metric]
-                value = series_map[metric].loc[metric_date]
-                score = risk_frame.loc[metric_date, metric] if metric in risk_frame else np.nan
-                value_text = f"{value:,.3f}" if pd.notna(value) else "—"
-                score_text = f"Historical risk percentile: {score:.0%}" if pd.notna(score) else "Risk percentile: building history"
-                provenance = source_map.get(metric, "")
-                if metric == "mvrv" and "mvrv_coinmetrics_crosscheck" in raw.columns:
-                    cm_value = raw["mvrv_coinmetrics_crosscheck"].get(metric_date, np.nan)
-                    if pd.notna(cm_value) and value != 0:
-                        delta_pct = 100.0 * (cm_value / value - 1.0)
-                        provenance += (
-                            f" • Coin Metrics cross-check {cm_value:.3f} "
-                            f"({delta_pct:+.2f}% vs Explore21)"
-                        )
-                if metric == "terminal_price" and "terminal_price_usd_candidate" in raw.columns:
-                    terminal_usd = raw["terminal_price_usd_candidate"].get(metric_date, np.nan)
-                    if pd.notna(terminal_usd):
-                        provenance += f" • implied terminal price USD {terminal_usd:,.0f}"
-                if metric == "mctc" and "thermocap_usd_candidate" in raw.columns:
-                    thermocap_usd = raw["thermocap_usd_candidate"].get(metric_date, np.nan)
-                    if pd.notna(thermocap_usd):
-                        provenance += f" • reconstructed ThermoCap USD {thermocap_usd / 1e9:,.2f}B"
-                    if "coinmetrics_thermocap_crosscheck" in raw.columns:
-                        direct_thermocap = raw["coinmetrics_thermocap_crosscheck"].get(metric_date, np.nan)
-                        diff = raw.get("thermocap_reconstruction_diff_pct", pd.Series(dtype=float)).get(metric_date, np.nan)
-                        if pd.notna(direct_thermocap):
-                            provenance += f" • Coin Metrics RevAllTimeUSD {direct_thermocap / 1e9:,.2f}B"
-                        if pd.notna(diff):
-                            provenance += f" • reconstruction difference {diff:+.2f}%"
-                    fallback_count = raw.get(
-                        "thermocap_fee_fallback_count", pd.Series(dtype=float)
-                    ).get(metric_date, np.nan)
-                    if pd.notna(fallback_count) and fallback_count > 0:
-                        provenance += f" • source-backed fallback days {int(fallback_count)}"
-                st.markdown(
-                    f'<div class="metric-card"><div class="metric-name">{label} '
-                    f'<span style="color:#7fa4b9">· weight {weight}</span></div>'
-                    f'<div class="metric-value">{value_text}</div>'
-                    f'<div class="metric-score">{score_text}</div>'
-                    f'<div class="metric-foot">{provenance} • data through {metric_date:%d %b %Y}</div></div>',
-                    unsafe_allow_html=True,
-                )
-            else:
-                status = "ZERO-WEIGHT DIAGNOSTIC" if weight == 0 else "AWAITING VERIFIED DATA"
-                st.markdown(
-                    f'<div class="metric-card"><div class="metric-name">{label} '
-                    f'<span style="color:#7fa4b9">· weight {weight}</span></div>'
-                    f'<div class="metric-value pending">—</div>'
-                    f'<div class="metric-score">{status}</div>'
-                    f'<div class="metric-foot">{description}</div></div>',
-                    unsafe_allow_html=True,
-                )
-
-# Cowen-style historical chart: nine component controls, dual-axis price/risk view.
-# The seven active components are fixed at weight 1 by default; RHODL and Supply P/L
-# remain visible as zero-weight diagnostics. Missing data never becomes a zero score.
-st.subheader("On-Chain Metrics Historical Risk")
-
-short_names = {
-    "puell_multiple": "Puell",
-    "mvrv": "MVRV",
-    "mvrv_z_score": "MVRV Z",
-    "transaction_fees": "Fees",
-    "terminal_price": "Terminal",
-    "mctc": "MCTC",
-    "mctc_miner": "mCTC",
-    "rhodl_ratio": "RHODL",
-    "supply_pnl": "Supply P/L",
-}
-weight_values = {}
-slider_cols = st.columns(9, gap="small")
-for col, (label, metric, default_weight, _) in zip(slider_cols, COMPONENTS):
-    with col:
-        metric_available = metric in risk_frame.columns and risk_frame[metric].notna().any()
-        # The experimental six-metric builder requires strictly positive
-        # weights. Keep its six controls above zero; zero-weight diagnostics
-        # retain the original 0–1 range.
-        minimum_weight = 0.05 if metric in (
-            "puell_multiple", "mvrv", "mvrv_z_score",
-            "transaction_fees", "terminal_price", "mctc",
-        ) else 0.0
-        weight_values[metric] = st.slider(
-            short_names.get(metric, label),
-            min_value=minimum_weight,
-            max_value=1.0,
-            value=float(default_weight),
-            step=0.05,
-            key=f"cowen_weight_{metric}",
-            disabled=(not metric_available and default_weight > 0),
-            help=("Verified historical candidate series available." if metric_available
-                  else "No eligible historical series yet; this component cannot contribute."),
-        )
+            metric_available = metric in risk_frame.columns and risk_frame[metric].notna().any()
+            # The experimental six-metric builder requires strictly positive
+            # weights. Keep its six controls above zero; zero-weight diagnostics
+            # retain the original 0–1 range.
+            minimum_weight = 0.05 if metric in (
+                "puell_multiple", "mvrv", "mvrv_z_score",
+                "transaction_fees", "terminal_price", "mctc",
+            ) else 0.0
+            weight_values[metric] = st.slider(
+                short_names.get(metric, label),
+                min_value=minimum_weight,
+                max_value=1.0,
+                value=float(default_weight),
+                step=0.05,
+                key=f"cowen_weight_{metric}",
+                disabled=(not metric_available and default_weight > 0),
+                help=("Verified historical candidate series available." if metric_available
+                      else "No eligible historical series yet; this component cannot contribute."),
+            )
 
 # Experimental six-metric composite; mCTC remains a separate missing seventh component.
 SIX_METRICS = ("puell_multiple", "mvrv", "mvrv_z_score", "transaction_fees", "terminal_price", "mctc")
@@ -413,8 +353,65 @@ else:
     st.info("No risk value is shown until all six inputs overlap on a common date.")
 st.caption("Gauge-rendering revision #443 • Research-only")
 
-
-
+st.subheader("Historical risk components")
+st.caption("The layout follows Cowen's component-slider concept. Scores below are transparent five-year prior-only percentiles, not Cowen's proprietary slider transformations.")
+for row_start in range(0, len(COMPONENTS), 3):
+    cols = st.columns(3)
+    for col, (label, metric, weight, description) in zip(cols, COMPONENTS[row_start:row_start + 3]):
+        with col:
+            if metric in series_map and metric in metric_latest_dates:
+                metric_date = metric_latest_dates[metric]
+                value = series_map[metric].loc[metric_date]
+                score = risk_frame.loc[metric_date, metric] if metric in risk_frame else np.nan
+                value_text = f"{value:,.3f}" if pd.notna(value) else "—"
+                score_text = f"Historical risk percentile: {score:.0%}" if pd.notna(score) else "Risk percentile: building history"
+                provenance = source_map.get(metric, "")
+                if metric == "mvrv" and "mvrv_coinmetrics_crosscheck" in raw.columns:
+                    cm_value = raw["mvrv_coinmetrics_crosscheck"].get(metric_date, np.nan)
+                    if pd.notna(cm_value) and value != 0:
+                        delta_pct = 100.0 * (cm_value / value - 1.0)
+                        provenance += (
+                            f" • Coin Metrics cross-check {cm_value:.3f} "
+                            f"({delta_pct:+.2f}% vs Explore21)"
+                        )
+                if metric == "terminal_price" and "terminal_price_usd_candidate" in raw.columns:
+                    terminal_usd = raw["terminal_price_usd_candidate"].get(metric_date, np.nan)
+                    if pd.notna(terminal_usd):
+                        provenance += f" • implied terminal price USD {terminal_usd:,.0f}"
+                if metric == "mctc" and "thermocap_usd_candidate" in raw.columns:
+                    thermocap_usd = raw["thermocap_usd_candidate"].get(metric_date, np.nan)
+                    if pd.notna(thermocap_usd):
+                        provenance += f" • reconstructed ThermoCap USD {thermocap_usd / 1e9:,.2f}B"
+                    if "coinmetrics_thermocap_crosscheck" in raw.columns:
+                        direct_thermocap = raw["coinmetrics_thermocap_crosscheck"].get(metric_date, np.nan)
+                        diff = raw.get("thermocap_reconstruction_diff_pct", pd.Series(dtype=float)).get(metric_date, np.nan)
+                        if pd.notna(direct_thermocap):
+                            provenance += f" • Coin Metrics RevAllTimeUSD {direct_thermocap / 1e9:,.2f}B"
+                        if pd.notna(diff):
+                            provenance += f" • reconstruction difference {diff:+.2f}%"
+                    fallback_count = raw.get(
+                        "thermocap_fee_fallback_count", pd.Series(dtype=float)
+                    ).get(metric_date, np.nan)
+                    if pd.notna(fallback_count) and fallback_count > 0:
+                        provenance += f" • source-backed fallback days {int(fallback_count)}"
+                st.markdown(
+                    f'<div class="metric-card"><div class="metric-name">{label} '
+                    f'<span style="color:#7fa4b9">· weight {weight}</span></div>'
+                    f'<div class="metric-value">{value_text}</div>'
+                    f'<div class="metric-score">{score_text}</div>'
+                    f'<div class="metric-foot">{provenance} • data through {metric_date:%d %b %Y}</div></div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                status = "ZERO-WEIGHT DIAGNOSTIC" if weight == 0 else "AWAITING VERIFIED DATA"
+                st.markdown(
+                    f'<div class="metric-card"><div class="metric-name">{label} '
+                    f'<span style="color:#7fa4b9">· weight {weight}</span></div>'
+                    f'<div class="metric-value pending">—</div>'
+                    f'<div class="metric-score">{status}</div>'
+                    f'<div class="metric-foot">{description}</div></div>',
+                    unsafe_allow_html=True,
+                )
 
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
