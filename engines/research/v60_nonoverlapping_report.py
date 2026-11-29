@@ -98,7 +98,9 @@ def summarise_nonoverlapping(results: list[dict]) -> pd.DataFrame:
             "cohorts_overlapping": False,
             "interpretation": "Non-overlapping descriptive cohorts; small sample and regime dependence remain",
         })
-    return pd.DataFrame(rows).sort_values(\n        ["split", "cash_yield_annual_pct", "protected_cash_floor_pct_initial_cash", "threshold_set", "policy"]\n    ).reset_index(drop=True)
+    return pd.DataFrame(rows).sort_values(
+        ["split", "cash_yield_annual_pct", "protected_cash_floor_pct_initial_cash", "threshold_set", "policy"]
+    ).reset_index(drop=True)
 
 
 def build_report(output_dir: Path) -> dict:
