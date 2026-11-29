@@ -252,7 +252,8 @@ def main():
         },
         "comparisons": comparisons,
         "periods": [{"start": start, "end": end} for start, end in periods],
-        "period_comparisons": period_comparisons,\n        "date_alignment_shift_analysis": shift_analysis,
+        "period_comparisons": period_comparisons,
+        "date_alignment_shift_analysis": shift_analysis,
         "method_notes": [
             "Bitview daily indexes represent UTC calendar periods, but fees and coinbase totals are trailing 24-hour windows sampled at the final block of the daily period; boundaries may differ from UTC-day totals in reference datasets.",
             "Transaction counts are summed from per-block tx_count using block_day1 UTC-day indexes.",
