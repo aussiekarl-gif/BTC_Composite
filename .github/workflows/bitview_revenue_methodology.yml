@@ -1,0 +1,27 @@
+name: Bitcoin revenue methodology research validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["research/bitview-revenue-methodology"]
+    paths:
+      - ".github/workflows/bitview_revenue_methodology.yml"
+      - "scripts/research/validate_aethereal_revenue_method.py"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/bitview_revenue_methodology.yml"
+      - "scripts/research/validate_aethereal_revenue_method.py"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate daily miner-revenue methodology
+        run: python scripts/research/validate_aethereal_revenue_method.py
