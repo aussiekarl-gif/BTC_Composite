@@ -160,10 +160,13 @@ def main():
     aeth_hash = {d: number(r.get("hashrate_ths")) for d,r in aeth.items()}
     cm_fees = {d: number(r.get("FeeTotNtv")) for d,r in cm.items()}
     cm_revenue = {}
+    cm_revenue_btc = {}
     for d, row in cm.items():
         issuance_usd, fees_ntv, price = number(row.get("IssTotUSD")), number(row.get("FeeTotNtv")), number(row.get("PriceUSD"))
         if issuance_usd is not None and fees_ntv is not None and price is not None:
             cm_revenue[d] = issuance_usd + fees_ntv * price
+            if price > 0:
+                cm_revenue_btc[d] = issuance_usd / price + fees_ntv
 
     # Bitview hash rate is hashes/second; convert to TH/s to match Aethereal.
     bitview_hash_ths = {d: v/1e12 if v is not None else None for d,v in daily_series["hashrate_hs"].items()}
@@ -173,7 +176,7 @@ def main():
         compare("Bitview rolling-24h fees USD vs Aethereal fees BTC x daily price (approx)", daily_series["fees_usd"], {d:(aeth_fees[d]*number(aeth[d].get("price_usd")) if aeth_fees.get(d) is not None and number(aeth[d].get("price_usd")) is not None else None) for d in aeth}, "Aethereal snapshot"),
         compare("Bitview 24h coinbase payout USD vs Aethereal miner revenue", daily_series["coinbase_usd"], aeth_revenue, "Aethereal snapshot"),
         compare("Bitview 24h coinbase payout USD vs Coin Metrics derived total miner revenue", daily_series["coinbase_usd"], cm_revenue, "Coin Metrics derived estimate"),
-        compare("Bitview 24h coinbase payout BTC vs Coin Metrics FeeTotNtv (diagnostic only)", daily_series["coinbase_btc"], cm_fees, "Coin Metrics Community fee series"),
+        compare("Bitview 24h coinbase payout BTC vs Coin Metrics derived total miner revenue BTC", daily_series["coinbase_btc"], cm_revenue_btc, "Coin Metrics derived estimate"),
         compare("Bitview daily hash rate TH/s vs Aethereal hash rate TH/s", bitview_hash_ths, aeth_hash, "Aethereal snapshot"),
         compare("Bitview block-grouped UTC transactions/day vs Aethereal transactions/day", tx_daily, aeth_tx, "Aethereal snapshot"),
     ]
