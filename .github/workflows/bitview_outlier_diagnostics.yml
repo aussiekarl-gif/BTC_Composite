@@ -2,6 +2,11 @@ name: Bitview research outlier diagnostics
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["research/bitview-outlier-diagnostics"]
+    paths:
+      - ".github/workflows/bitview_outlier_diagnostics.yml"
+      - "scripts/research/diagnose_bitview_outlier_dates.py"
   pull_request:
     branches: [main]
     paths:
