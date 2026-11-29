@@ -362,7 +362,46 @@ if six_complete_now:
 else:
     st.metric("Experimental Six-Metric Risk", "INCOMPLETE")
     st.caption("All six component histories must overlap. No partial score is substituted.")
+
 st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not Cowen's proprietary indicator. Research only; backtesting and forward validation required.")
+
+# Research 10 gauge visualization: composite requires complete six-component
+# overlap. Component gauges use their own latest valid dates without filling.
+def _risk_gauge(value, title, *, height=220):
+    """Render a compact 0–1 risk gauge with labelled risk zones."""
+    import plotly.graph_objects as go
+    gauge = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=float(value),
+        number={"valueformat": ".3f", "font": {"size": 24}},
+        title={"text": title, "font": {"size": 15}},
+        gauge={
+            "axis": {"range": [0, 1], "tickvals": [0, .2, .4, .6, .8, 1]},
+            "bar": {"color": "#dce5ec", "thickness": .22},
+            "bgcolor": "#050505",
+            "borderwidth": 0,
+            "steps": [
+                {"range": [0, .2], "color": "#2dbf50"},
+                {"range": [.2, .5], "color": "#91a843"},
+                {"range": [.5, .8], "color": "#c58a42"},
+                {"range": [.8, 1], "color": "#d83427"},
+            ],
+        },
+    ))
+    gauge.update_layout(
+        template="plotly_dark", height=height,
+        margin=dict(l=12, r=12, t=42, b=8),
+        paper_bgcolor="#050505", font=dict(color="#f1f5f9"),
+    )
+    st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
+
+
+st.subheader("Risk gauge overview")
+if six_complete_now:
+    _risk_gauge(latest_total, f"Research 10 Composite Risk • {six_latest_date:%d %b %Y}", height=270)
+else:
+    st.info("Summary gauge unavailable: the experimental score requires all six active metrics on a common date.")
+
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
     renormalize_average = st.toggle(
