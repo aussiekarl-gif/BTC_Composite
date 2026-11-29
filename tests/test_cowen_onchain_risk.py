@@ -293,14 +293,14 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertEqual(result.loc[dates[0], "status"], "COMPLETE — SIX-METRIC RESEARCH ONLY")
 
 
-    def test_research_10_dashboard_renders_composite_and_component_gauges(self):
+    def test_research_10_dashboard_renders_single_summary_gauge(self):
         from pathlib import Path
 
         app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
         self.assertIn("def _risk_gauge(value, title, *, height=220):", app_source)
         self.assertIn('mode="gauge+number"', app_source)
         self.assertIn("if six_complete_now:", app_source)
-        self.assertIn("Composite gauge unavailable", app_source)
+        self.assertIn("Summary gauge unavailable", app_source)
         self.assertIn("Research 10 Composite Risk", app_source)
         overview = app_source.split('st.subheader("Risk gauge overview")', 1)[1].split("control1, control2, control3", 1)[0]
         self.assertEqual(overview.count("_risk_gauge("), 1)
