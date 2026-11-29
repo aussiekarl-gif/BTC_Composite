@@ -120,6 +120,34 @@ def compare(label, candidate, reference, reference_name, worst_limit=5):
     }
 
 
+def compare_shifted(label, candidate, reference, reference_name, offsets=(-2, -1, 0, 1, 2)):
+    """Compare candidate daily series after shifting its date labels relative to reference."""
+    results = []
+    for offset in offsets:
+        shifted = {}
+        for day, value in candidate.items():
+            try:
+                shifted_day = (date.fromisoformat(day) - timedelta(days=offset)).isoformat()
+            except ValueError:
+                continue
+            shifted[shifted_day] = value
+        result = compare(f"{label} shift={offset:+d}d", shifted, reference, reference_name, worst_limit=0)
+        results.append({
+            "metric": label, "offset_days": offset,
+            "n": result.get("n", 0),
+            "correlation": result.get("correlation"),
+            "median_ape_pct": result.get("median_ape_pct"),
+            "mean_ape_pct": result.get("mean_ape_pct"),
+            "mean_bias": result.get("mean_bias_candidate_minus_reference"),
+        })
+    valid = [r for r in results if r["median_ape_pct"] is not None]
+    best_median = min(valid, key=lambda r:r["median_ape_pct"]) if valid else None
+    best_mean = min(valid, key=lambda r:r["mean_ape_pct"]) if valid else None
+    return {"label": label, "offsets": results,
+            "best_median_ape_offset": best_median["offset_days"] if best_median else None,
+            "best_mean_ape_offset": best_mean["offset_days"] if best_mean else None}
+
+
 def main():
     health = get_json("/health")
     if health.get("status") != "healthy" or int(health.get("blocks_behind", -1)) != 0:
@@ -194,6 +222,18 @@ def main():
             c_period = {d:v for d,v in candidate.items() if start <= d <= end}
             r_period = {d:v for d,v in reference.items() if start <= d <= end}
             period_comparisons.append(compare(f"{label} ({start[:4]}-{end[:4]})", c_period, r_period, reference_name, worst_limit=3))
+    shift_inputs = [
+        ("Fees BTC vs Aethereal", daily_series["fees_btc"], aeth_fees, "Aethereal"),
+        ("Fees BTC vs Coin Metrics", daily_series["fees_btc"], cm_fees, "Coin Metrics"),
+        ("Fees USD vs Aethereal approximate", daily_series["fees_usd"], {d:(aeth_fees[d]*number(aeth[d].get("price_usd")) if aeth_fees.get(d) is not None and number(aeth[d].get("price_usd")) is not None else None) for d in aeth}, "Aethereal"),
+        ("Fees USD vs Coin Metrics derived", daily_series["fees_usd"], {d:(number(row.get("FeeTotNtv"))*number(row.get("PriceUSD")) if number(row.get("FeeTotNtv")) is not None and number(row.get("PriceUSD")) is not None else None) for d,row in cm.items()}, "Coin Metrics"),
+        ("Miner payout USD vs Aethereal", daily_series["coinbase_usd"], aeth_revenue, "Aethereal"),
+        ("Miner payout USD vs Coin Metrics derived", daily_series["coinbase_usd"], cm_revenue, "Coin Metrics"),
+        ("Miner payout BTC vs Coin Metrics derived", daily_series["coinbase_btc"], cm_revenue_btc, "Coin Metrics"),
+        ("Hashrate TH/s vs Aethereal", bitview_hash_ths, aeth_hash, "Aethereal"),
+        ("Transactions/day vs Aethereal", tx_daily, aeth_tx, "Aethereal"),
+    ]
+    shift_analysis = [compare_shifted(*item) for item in shift_inputs]
     report = {
         "purpose": "Research-only matched-date quantitative source comparison. No integration or strategy changes.",
         "attribution": ATTRIBUTION,
@@ -212,7 +252,7 @@ def main():
         },
         "comparisons": comparisons,
         "periods": [{"start": start, "end": end} for start, end in periods],
-        "period_comparisons": period_comparisons,
+        "period_comparisons": period_comparisons,\n        "date_alignment_shift_analysis": shift_analysis,
         "method_notes": [
             "Bitview daily indexes represent UTC calendar periods, but fees and coinbase totals are trailing 24-hour windows sampled at the final block of the daily period; boundaries may differ from UTC-day totals in reference datasets.",
             "Transaction counts are summed from per-block tx_count using block_day1 UTC-day indexes.",
