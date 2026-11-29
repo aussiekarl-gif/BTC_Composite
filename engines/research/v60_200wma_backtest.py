@@ -152,8 +152,8 @@ def simulate_weekly_cohort(
         raise ValueError("Weekly cap must be in (0, 100]")
     if fixed_fee_aud < 0 or min_ticket_aud < 0:
         raise ValueError("Fees and minimum ticket cannot be negative")
-    if not 0 < dynamic_allocation_scale <= 3.0:
-        raise ValueError("Dynamic allocation scale must be in (0, 3]")
+    if not 0 <= dynamic_allocation_scale <= 3.0:
+        raise ValueError("Dynamic allocation scale must be in [0, 3]")
     if max_cumulative_buy_spend_pct_initial_cash is not None:
         cap_pct = float(max_cumulative_buy_spend_pct_initial_cash)
         if not math.isfinite(cap_pct) or not 0 <= cap_pct <= 100:
