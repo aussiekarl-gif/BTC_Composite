@@ -311,17 +311,18 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
-def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.70):
-    """Return the paper-coordinate tip for a Cowen-style 0–1 semicircle needle."""
+def _gauge_needle_endpoint(value, *, center=(0.5, 0.007), radius=0.70):
+    """Return the paper-coordinate tip aligned to the 0–1 Plotly gauge arc."""
     bounded = float(np.clip(value, 0.0, 1.0))
     angle = np.pi * (1.0 - bounded)
-    # Plotly paper coordinates are much wider than the rendered gauge is tall.
-    # Compress the horizontal component so the pointer length is proportional
-    # in screen pixels instead of becoming an exaggerated, nearly-flat line.
-    horizontal_scale = 0.18
+    # The Plotly semicircle's baseline is at the bottom of the plotting area.
+    # Paper coordinates are much wider than tall, so compensate independently
+    # on each axis to keep the needle on the same angular scale as the tick marks.
+    horizontal_scale = 0.233
+    vertical_scale = 1.357
     return (
         center[0] + radius * horizontal_scale * float(np.cos(angle)),
-        center[1] + radius * float(np.sin(angle)),
+        center[1] + radius * vertical_scale * float(np.sin(angle)),
     )
 
 
@@ -382,7 +383,7 @@ if six_complete_now:
 else:
     _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
     st.info("No risk value is shown until all six inputs overlap on a common date.")
-st.caption("Gauge-rendering revision #448 • Research-only")
+st.caption("Gauge-rendering revision #449 • Research-only")
 
 st.subheader("Historical risk components")
 st.caption("The layout follows Cowen's component-slider concept. Scores below are transparent five-year prior-only percentiles, not Cowen's proprietary slider transformations.")
