@@ -311,7 +311,7 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
-def _gauge_needle_endpoint(value, *, center=(0.5, 0.035), radius=0.70):
+def _gauge_needle_endpoint(value, *, center=(0.5, 0.007), radius=0.70):
     """Return the paper-coordinate tip aligned to the 0–1 Plotly gauge arc."""
     bounded = float(np.clip(value, 0.0, 1.0))
     angle = np.pi * (1.0 - bounded)
