@@ -69,6 +69,16 @@ jobs:
           name: v60-path-cost-sensitivity-report
           path: artifacts/v60_path_cost_sensitivity.json
           if-no-files-found: error
+      - name: Run V6.0 non-overlapping 104-week cohort report
+        run: |
+          python -m engines.research.v60_nonoverlapping_report --output-dir artifacts/v60_nonoverlapping
+      - name: Upload V6.0 non-overlapping cohort evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v60-nonoverlapping-104-week-cohorts
+          path: artifacts/v60_nonoverlapping/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload 200WMA research report
         uses: actions/upload-artifact@v4
         with:
