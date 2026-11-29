@@ -1,0 +1,22 @@
+name: Bitview miner-revenue date alignment diagnostic
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/bitview_revenue_date_alignment.yml"
+      - "scripts/research/bitview_revenue_date_alignment.py"
+
+permissions:
+  contents: read
+
+jobs:
+  revenue_alignment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout diagnostic
+        uses: actions/checkout@v4
+      - name: Run date-alignment diagnostic
+        run: python scripts/research/bitview_revenue_date_alignment.py
