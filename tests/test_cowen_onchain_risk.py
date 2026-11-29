@@ -293,6 +293,16 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertEqual(result.loc[dates[0], "status"], "COMPLETE — SIX-METRIC RESEARCH ONLY")
 
 
+    def test_research_10_gauge_has_value_driven_needle_and_pivot(self):
+        from pathlib import Path
+
+        app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
+        self.assertIn("def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.38):", app_source)
+        self.assertIn("needle_x, needle_y = _gauge_needle_endpoint(value)", app_source)
+        self.assertIn('type="line", xref="paper", yref="paper"', app_source)
+        self.assertIn('type="circle", xref="paper", yref="paper"', app_source)
+        self.assertIn('"bar": {"color": "#050505", "thickness": .01}', app_source)
+
     def test_research_10_dashboard_renders_single_summary_gauge(self):
         from pathlib import Path
 
