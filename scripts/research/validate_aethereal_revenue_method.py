@@ -207,7 +207,7 @@ def main():
         ],
     }
     print(json.dumps(report,indent=2,sort_keys=True))
-    if len(comparisons)!=3 or day_len<500000 or daily_len<5000:
+    if len(comparisons)!=4 or day_len<500000 or daily_len<5000:
         raise SystemExit("Validation coverage insufficient")
 
 if __name__=="__main__":
