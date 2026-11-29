@@ -155,6 +155,7 @@ def main():
         error_summary("Aethereal revenue field vs 144-block subsidy + fees formula",aeth_revenue,aeth_formula_144),
         error_summary("Bitview actual coinbase USD vs Aethereal revenue",bitview_coinbase_usd,aeth_revenue),
         error_summary("Bitview coinbase USD vs actual daily block count + subsidy + Aeth fees/price",bitview_coinbase_usd,actual_block_formula),
+        error_summary("Aethereal revenue vs actual daily blocks + subsidy + fees formula",aeth_revenue,actual_block_formula),
     ]
     formula_error=[]
     for d in sorted(aeth_revenue.keys()&aeth_formula_144.keys()):
@@ -181,6 +182,8 @@ def main():
                 "min_blocks_per_day":min(counts),
                 "max_blocks_per_day":max(counts),
                 "aeth_revenue_formula_median_ratio":statistics.median([aeth_revenue[d]/aeth_formula_144[d] for d in common_a if aeth_formula_144[d]>0 and aeth_revenue[d] is not None]),
+                "aeth_revenue_actual_blocks_median_ratio":statistics.median([aeth_revenue[d]/actual_block_formula[d] for d in common_a if actual_block_formula.get(d) is not None and actual_block_formula[d]>0 and aeth_revenue[d] is not None]),
+                "aeth_revenue_actual_blocks_median_ape_pct":statistics.median([abs(aeth_revenue[d]/actual_block_formula[d]-1)*100 for d in common_a if actual_block_formula.get(d) is not None and actual_block_formula[d]>0 and aeth_revenue[d] is not None]),
                 "bitview_vs_aeth_revenue_median_ratio":statistics.median([revenue_ratio[d] for d in common_b]),
                 "median_actual_blocks_over_144":statistics.median([blocks_by_day[d]/144 for d in days]),
             })
@@ -194,6 +197,7 @@ def main():
         "comparisons":comparisons,
         "aeth_revenue_vs_144_formula_ratio":{"n":len(formula_error),"median":statistics.median(formula_error) if formula_error else None,"mean":statistics.mean(formula_error) if formula_error else None},
         "corr_actual_blocks_over_144_vs_bitview_aeth_revenue_ratio":corr(block_ratio_values,revenue_ratio_values),
+        "corr_actual_blocks_over_144_vs_aeth_revenue_over_144_formula":corr([block_ratio[d] for d in sorted(block_ratio.keys()&aeth_revenue.keys()&aeth_formula_144.keys()) if aeth_formula_144[d]>0 and aeth_revenue[d] is not None],[aeth_revenue[d]/aeth_formula_144[d] for d in sorted(block_ratio.keys()&aeth_revenue.keys()&aeth_formula_144.keys()) if aeth_formula_144[d]>0 and aeth_revenue[d] is not None]),
         "era_stats":era_stats,
         "method_notes":[
             "Aethereal revenue formula is tested using its own daily price and fees against 144 blocks/day × subsidy + fees.",
@@ -203,7 +207,7 @@ def main():
         ],
     }
     print(json.dumps(report,indent=2,sort_keys=True))
-    if len(comparisons)!=3 or day_len<500000 or daily_len<5000:
+    if len(comparisons)!=4 or day_len<500000 or daily_len<5000:
         raise SystemExit("Validation coverage insufficient")
 
 if __name__=="__main__":
