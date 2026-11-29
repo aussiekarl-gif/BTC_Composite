@@ -252,14 +252,15 @@ with st.expander("Source freshness and acquisition health", expanded=False):
 if load_error:
     st.error(f"Local source files could not be loaded: {load_error}")
 
+# Keep the single Research 10 gauge outside the collapsed controls expander.
+# It is populated after the component scores are calculated below.
+st.subheader("On-Chain Metrics Historical Risk")
+research10_gauge_slot = st.empty()
+
 with st.expander("Experimental component weights", expanded=False):
     # Cowen-style historical chart: nine component controls, dual-axis price/risk view.
     # The seven active components are fixed at weight 1 by default; RHODL and Supply P/L
     # remain visible as zero-weight diagnostics. Missing data never becomes a zero score.
-    st.subheader("On-Chain Metrics Historical Risk")
-    # Reserve the summary gauge position immediately below the heading.
-    research10_gauge_slot = st.empty()
-
     short_names = {
         "puell_multiple": "Puell",
         "mvrv": "MVRV",
