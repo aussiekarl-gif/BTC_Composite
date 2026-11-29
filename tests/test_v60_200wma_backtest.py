@@ -127,7 +127,7 @@ class V60BacktestTests(unittest.TestCase):
         zero = simulate_weekly_cohort(rows, policy="measured", dynamic_allocation_scale=0.0, cash_yield=0.0)
         self.assertEqual(zero["total_buy_spend_aud"], 0.0)
         self.assertEqual(zero["buy_count"], 0)
-        self.assertAlmostEqual(zero["btc_held"], fixed["btc_held"] - (fixed["btc_held"] - zero["btc_held"]), places=8)
+        self.assertLess(zero["btc_held"], fixed["btc_held"])
         self.assertAlmostEqual(zero["dynamic_allocation_scale"], 0.0)
         self.assertTrue(zero["research_only"])
 
