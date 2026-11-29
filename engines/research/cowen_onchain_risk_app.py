@@ -367,14 +367,6 @@ else:
 
 st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not Cowen's proprietary indicator. Research only; backtesting and forward validation required.")
 
-st.subheader("Research 10 — Summary Risk Gauge")
-if six_complete_now:
-    _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270, available=True)
-else:
-    _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
-    st.info("Gauge is visible, but no risk value is shown until all six inputs overlap on a common date.")
-
-
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
 def _risk_gauge(value, title, *, height=220, available=True):
@@ -410,6 +402,16 @@ def _risk_gauge(value, title, *, height=220, available=True):
             showarrow=False, font=dict(size=18, color="#f1f5f9"),
         )
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
+
+st.subheader("Research 10 — Summary Risk Gauge")
+if six_complete_now:
+    _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270, available=True)
+else:
+    _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
+    st.info("Gauge is visible, but no risk value is shown until all six inputs overlap on a common date.")
+
+
+
 
 control1, control2, control3 = st.columns([1, 1, 1.6])
 with control1:
