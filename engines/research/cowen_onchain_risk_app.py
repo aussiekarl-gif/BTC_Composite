@@ -380,10 +380,28 @@ def _risk_gauge(value, title, *, height=220, available=True):
         )
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
 
+def _score_freshness(date_value):
+    """Label score age using UTC calendar days; never change the underlying score."""
+    if date_value is None:
+        return "NO SCORE DATE", None
+    score_date = date_value.date() if hasattr(date_value, "date") else date_value
+    age_days = (datetime.now(timezone.utc).date() - score_date).days
+    if age_days <= 2:
+        status = "FRESH"
+    elif age_days <= 4:
+        status = "DELAYED"
+    else:
+        status = "STALE"
+    return status, age_days
+
+
 if six_complete_now:
+    score_freshness, score_age_days = _score_freshness(six_latest_date)
+    freshness_caption = f"Score data date: {six_latest_date:%d %b %Y} • {score_age_days} day(s) old • {score_freshness}"
     with research10_gauge_slot.container():
         st.subheader("Research 10 — Summary Risk Gauge")
-        _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y}", height=270, available=True)
+        _risk_gauge(latest_total, f"Composite Risk • {six_latest_date:%d %b %Y} • {score_freshness}", height=270, available=True)
+        st.caption(freshness_caption)
 else:
     with research10_gauge_slot.container():
         st.subheader("Research 10 — Summary Risk Gauge")
