@@ -297,7 +297,7 @@ class CowenOnchainRiskTests(unittest.TestCase):
         from pathlib import Path
 
         app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
-        self.assertIn("def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.27):", app_source)
+        self.assertIn("def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.54):", app_source)
         self.assertIn("needle_x, needle_y = _gauge_needle_endpoint(value)", app_source)
         self.assertIn("horizontal_scale = 0.18", app_source)
         self.assertIn('type="line", xref="paper", yref="paper"', app_source)
