@@ -311,7 +311,7 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
-def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.54):
+def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.70):
     """Return the paper-coordinate tip for a Cowen-style 0–1 semicircle needle."""
     bounded = float(np.clip(value, 0.0, 1.0))
     angle = np.pi * (1.0 - bounded)
@@ -382,7 +382,7 @@ if six_complete_now:
 else:
     _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
     st.info("No risk value is shown until all six inputs overlap on a common date.")
-st.caption("Gauge-rendering revision #446 • Research-only")
+st.caption("Gauge-rendering revision #448 • Research-only")
 
 st.subheader("Historical risk components")
 st.caption("The layout follows Cowen's component-slider concept. Scores below are transparent five-year prior-only percentiles, not Cowen's proprietary slider transformations.")
