@@ -22,7 +22,7 @@ def main():
     health = get_json("/health")
     counts = get_json("/api/series/count")
     indexes = get_json("/api/series/indexes")
-    queries = ("transactions", "transaction fees", "miner revenue", "hashrate")
+    queries = ("transactions", "transaction count", "daily transactions", "transaction fees", "miner revenue", "hashrate")
     discovery = {}
     chosen = []
     for q in queries:
@@ -30,7 +30,7 @@ def main():
         names = results if isinstance(results, list) else results.get("series", results.get("results", []))
         normalized = [str(x.get("name") if isinstance(x, dict) else x) for x in names]
         discovery[q] = normalized
-        for name in normalized[:2]:
+        for name in normalized[:4]:
             if name and name not in chosen:
                 chosen.append(name)
     metadata = {}
