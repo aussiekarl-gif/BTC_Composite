@@ -297,11 +297,14 @@ class CowenOnchainRiskTests(unittest.TestCase):
         from pathlib import Path
 
         app_source = Path("engines/research/cowen_onchain_risk_app.py").read_text()
-        self.assertIn("def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.38):", app_source)
+        self.assertIn("def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.27):", app_source)
         self.assertIn("needle_x, needle_y = _gauge_needle_endpoint(value)", app_source)
+        self.assertIn("horizontal_scale = 0.18", app_source)
         self.assertIn('type="line", xref="paper", yref="paper"', app_source)
         self.assertIn('type="circle", xref="paper", yref="paper"', app_source)
         self.assertIn('"bar": {"color": "#050505", "thickness": .01}', app_source)
+        self.assertIn('"tickvals": [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1]', app_source)
+        self.assertIn('"1.0"]', app_source)
 
     def test_research_10_dashboard_renders_single_summary_gauge(self):
         from pathlib import Path
@@ -320,7 +323,7 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertLess(gauge_render, controls_render)
         self.assertIn('with st.expander("Experimental component weights", expanded=False):', app_source)
         self.assertNotIn("summary_gauge_slot", app_source)
-        self.assertIn("Gauge-rendering revision #443 • Research-only", app_source)
+        self.assertIn("Gauge-rendering revision #446 • Research-only", app_source)
         gauge_section = app_source.split('st.subheader("Research 10 — Summary Risk Gauge")', 1)[1].split("control1, control2, control3", 1)[0]
         self.assertEqual(gauge_section.count("_risk_gauge("), 2)
         self.assertNotIn("gauge_metrics =", gauge_section)

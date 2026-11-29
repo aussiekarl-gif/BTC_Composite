@@ -311,12 +311,16 @@ st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
-def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.38):
+def _gauge_needle_endpoint(value, *, center=(0.5, 0.14), radius=0.27):
     """Return the paper-coordinate tip for a Cowen-style 0–1 semicircle needle."""
     bounded = float(np.clip(value, 0.0, 1.0))
     angle = np.pi * (1.0 - bounded)
+    # Plotly paper coordinates are much wider than the rendered gauge is tall.
+    # Compress the horizontal component so the pointer length is proportional
+    # in screen pixels instead of becoming an exaggerated, nearly-flat line.
+    horizontal_scale = 0.18
     return (
-        center[0] + radius * float(np.cos(angle)),
+        center[0] + radius * horizontal_scale * float(np.cos(angle)),
         center[1] + radius * float(np.sin(angle)),
     )
 
@@ -330,7 +334,7 @@ def _risk_gauge(value, title, *, height=220, available=True):
         number={"valueformat": ".3f", "font": {"size": 24}},
         title={"text": title, "font": {"size": 15}},
         gauge={
-            "axis": {"range": [0, 1], "tickvals": [0, .2, .4, .6, .8, 1]},
+            "axis": {"range": [0, 1], "tickvals": [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], "ticktext": ["0.0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0"]},
             # Hide Plotly's native bar; the explicit paper-coordinate needle below
             # gives the gauge a clear Cowen-style pointer and central pivot.
             "bar": {"color": "#050505", "thickness": .01},
@@ -378,7 +382,7 @@ if six_complete_now:
 else:
     _risk_gauge(0.0, "Composite Risk • INCOMPLETE", height=270, available=False)
     st.info("No risk value is shown until all six inputs overlap on a common date.")
-st.caption("Gauge-rendering revision #443 • Research-only")
+st.caption("Gauge-rendering revision #446 • Research-only")
 
 st.subheader("Historical risk components")
 st.caption("The layout follows Cowen's component-slider concept. Scores below are transparent five-year prior-only percentiles, not Cowen's proprietary slider transformations.")
