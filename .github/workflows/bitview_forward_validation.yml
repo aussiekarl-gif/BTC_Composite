@@ -1,0 +1,29 @@
+name: Bitview research forward validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["research/bitview-forward-validation"]
+    paths:
+      - ".github/workflows/bitview_forward_validation.yml"
+      - "scripts/research/bitview_forward_validation.py"
+  schedule:
+    - cron: "0 0 * * 1"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/bitview_forward_validation.yml"
+      - "scripts/research/bitview_forward_validation.py"
+
+permissions:
+  contents: read
+
+jobs:
+  forward_validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Weekly source freshness and parity check
+        run: python scripts/research/bitview_forward_validation.py
