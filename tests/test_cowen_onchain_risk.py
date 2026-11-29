@@ -305,7 +305,10 @@ class CowenOnchainRiskTests(unittest.TestCase):
         # Regression guard: render the gauge inline, without deferred placeholders.
         gauge_render = app_source.index('st.subheader("Research 10 — Summary Risk Gauge")')
         controls_render = app_source.index("control1, control2, control3")
+        components_render = app_source.index('st.subheader("Historical risk components")')
+        self.assertLess(gauge_render, components_render)
         self.assertLess(gauge_render, controls_render)
+        self.assertIn('with st.expander("Experimental component weights", expanded=False):', app_source)
         self.assertNotIn("summary_gauge_slot", app_source)
         self.assertIn("Gauge-rendering revision #443 • Research-only", app_source)
         gauge_section = app_source.split('st.subheader("Research 10 — Summary Risk Gauge")', 1)[1].split("control1, control2, control3", 1)[0]
