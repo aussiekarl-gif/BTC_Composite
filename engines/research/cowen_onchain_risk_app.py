@@ -334,7 +334,7 @@ def _risk_gauge(value, title, *, height=220, available=True):
         number={"valueformat": ".3f", "font": {"size": 24}},
         title={"text": title, "font": {"size": 15}},
         gauge={
-            "axis": {"range": [0, 1], "tickvals": [0, .2, .4, .6, .8, 1]},
+            "axis": {"range": [0, 1], "tickvals": [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], "ticktext": ["0.0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0"]},
             # Hide Plotly's native bar; the explicit paper-coordinate needle below
             # gives the gauge a clear Cowen-style pointer and central pivot.
             "bar": {"color": "#050505", "thickness": .01},
