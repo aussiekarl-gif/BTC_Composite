@@ -337,10 +337,46 @@ def build_public_raw_candidates(data_dir):
 
     cdd_path = root / "obm_cdd_btcxdays_daily.csv"
     if cdd_path.exists():
-        cdd = _read_indexed_source_csv(cdd_path, ("cdd_btc_days",))
-        result = result.join(
-            cdd["cdd_btc_days"].rename("cdd_btc_days"), how="outer"
-        )
+        cdd = _read_indexed_source_csv(cdd_path, ("cdd_btc_days",))["cdd_btc_days"]
+        # Algoros is used only as a freshness extension after the OBM baseline.
+        # Require a substantial, near-identical overlap before accepting newer rows;
+        # never average providers, replace historical OBM values, or fill gaps.
+        algoros_path = Path(data_dir) / "algoroscdd.json"
+        if algoros_path.exists():
+            import json
+
+            payload = json.loads(algoros_path.read_text(encoding="utf-8"))
+            points = payload.get("points", [])
+            if not isinstance(points, list) or not points:
+                raise ValueError("Algoros CDD file has no usable points")
+            algoros = pd.DataFrame(
+                points, columns=["date", "price_usd", "cdd_btc_days"]
+            )
+            algoros.index = pd.to_datetime(algoros.pop("date"), utc=True, errors="coerce")
+            algoros = pd.to_numeric(algoros["cdd_btc_days"], errors="coerce")
+            algoros = algoros.loc[algoros.index.notna()].sort_index()
+            if algoros.index.has_duplicates or algoros.isna().any() or (algoros < 0).any():
+                raise ValueError("Algoros CDD contains duplicate dates or invalid values")
+            overlap = cdd.index.intersection(algoros.index)
+            if len(overlap) < 30:
+                raise ValueError("Algoros CDD needs at least 30 overlapping OBM days")
+            check_dates = overlap[-30:]
+            if not np.allclose(
+                cdd.loc[check_dates].to_numpy(dtype=float),
+                algoros.loc[check_dates].to_numpy(dtype=float),
+                rtol=1e-5, atol=0.01,
+            ):
+                raise ValueError("Algoros CDD failed the 30-day OBM overlap check")
+            extension = algoros.loc[algoros.index > cdd.index.max()]
+            if not extension.empty:
+                expected = pd.date_range(
+                    cdd.index.max() + pd.Timedelta(days=1),
+                    extension.index.max(), freq="D", tz="UTC",
+                )
+                if not extension.index.equals(expected):
+                    raise ValueError("Algoros CDD freshness extension contains missing dates")
+                cdd = pd.concat([cdd, extension])
+        result = result.join(cdd.rename("cdd_btc_days"), how="outer")
 
     fees_path = root / "bitcoin_network_daily_aethereal.csv"
     if fees_path.exists():
