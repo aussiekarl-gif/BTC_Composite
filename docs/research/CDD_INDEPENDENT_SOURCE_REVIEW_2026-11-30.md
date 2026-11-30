@@ -229,3 +229,46 @@ This matters separately from the calculation-correction risk: even if the histor
 **Decision:** classify OnChainLab as a potentially useful historical independent-method research candidate only, not a live feed. Before further work, require the provider to publish a newer snapshot or explain why the visible daily-refresh statement coexists with a 16 October data cutoff. The correction-history and independent correctness checks remain mandatory.
 
 No project data, model, Research10, Production, dashboard, signal, or notification changes are made.
+
+
+## Use of the two project-owner-supplied CDD datasets — three-way comparison (30 November 2026)
+
+The project already contains two additional daily CDD files supplied by the project owner. They should be actively used as research comparison series; the fact that they are not yet approved replacements for OBM is not a reason to leave them unused.
+
+### Files and coverage
+
+| Series | Repository file | Rows | Date range | Latest relative to OBM |
+|---|---|---:|---|---|
+| OBM baseline | `data/research/cowen_onchain/obm_cdd_btcxdays_daily.csv` | 6,535 | 2009-01-03 to 2026-11-24 | Baseline |
+| Bitcoin by the Numbers / BGeometrics lineage | `data/cdd.csv` | 5,942 | 2010-08-17 to 2026-11-25 | One day newer |
+| Algoros | `data/algoroscdd.json` | 5,583 | 2011-08-18 to 2026-11-29 | Five days newer |
+
+The three files have **5,575 common dates** (2011-08-18 through 2026-11-24).
+
+### Numerical comparison on the common dates
+
+| Comparison | Pearson correlation | Median candidate / OBM ratio | Observations within 0.01% |
+|---|---:|---:|---:|
+| Algoros vs OBM | 1.000000 (floating-point) | 0.99999999984 | 5,575 / 5,575 |
+| Bitcoin by the Numbers vs OBM | 0.997546 | 0.994729 | 837 / 5,575 |
+
+For Algoros vs OBM, the maximum absolute daily difference over all 5,575 common observations is only **4.8012 BTC-days**. This is effectively exact numerical parity at the scale of the series. The close agreement is consistent with rounding or a shared upstream data lineage; it does not establish independent numerical corroboration. Algoros's separately claimed full-node methodology remains recorded, but its numerical independence is unproven.
+
+Bitcoin by the Numbers is useful as a second published series and a diagnostic: it has a high overall correlation, but meaningful day-level differences and tail discrepancies. Its publisher identifies bitcoin-data.com/BGeometrics as the upstream source, so it is not independent of that lineage. Its three missing calendar dates (2025-01-19, 2025-01-20, 2025-03-30) must remain missing, not be silently filled with zero.
+
+### How these datasets should be used now
+
+1. **Keep all three series separately labelled in Research.** Show common-date coverage, freshness, missing dates, daily absolute/relative differences, cumulative differences, and largest discrepancies. Do not average the providers.
+2. **Use Algoros as a near-current comparison candidate.** Its 25–29 November observations extend five days beyond OBM. Preserve them in a separate candidate series with source and retrieval vintage. Do not silently append them to OBM's cumulative CDD/VDD or Terminal Price until the lineage and daily cutoff are resolved.
+3. **Use Bitcoin by the Numbers as a discrepancy monitor.** Investigate large daily deviations and missing dates; do not use its values to patch OBM.
+4. **Run parallel research calculations** for cumulative VDD and Terminal Price on each complete, internally consistent series where coverage permits. Label outputs by source. Quantify the impact on the Terminal Price ratio, prior-only percentile, and Research10 score; do not change the six-metric composite or any live signal from this comparison alone.
+5. **Preserve the existing OBM baseline** for the current Research10 calculation pending a documented source decision. The two supplied files are now explicitly approved for offline research comparison, not for production substitution.
+
+### Data freshness observations
+
+- Bitcoin by the Numbers ends 25 November, one day after the current OBM file.
+- Algoros ends 29 November, five days after the current OBM file.
+- The five Algoros tail values are: 25 Nov 17,527,519; 26 Nov 13,025,809; 27 Nov 18,372,558; 28 Nov 23,529,262; 29 Nov 3,528,497.4 BTC-days.
+- These newer observations are useful for a clearly labelled candidate freshness view, but their freshness alone does not prove completeness, finality, or independent source lineage.
+
+**Scope:** this is a data-use and comparison decision only. No OBM rows are overwritten, no sources are spliced, and no Research10, Production, dashboard signal, or notification calculation is changed.
