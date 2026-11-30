@@ -234,10 +234,16 @@ risk_frame = (
 latest_date = raw.index.max() if not raw.empty else None
 # Completeness is measured on one common as-of date. Each card separately displays
 # its own latest valid observation so a lagging provider does not hide its last value.
+# Availability denominator reflects the six inputs in the experimental composite.
+# mCTC (miner cap / ThermoCap) remains an extra candidate slider but is not counted here.
+PRIMARY_SIX_METRICS = (
+    "puell_multiple", "mvrv", "mvrv_z_score", "transaction_fees",
+    "terminal_price", "mctc",
+)
 available_now = {
     metric: metric in risk_frame.columns and latest_date in risk_frame.index
     and pd.notna(risk_frame.loc[latest_date, metric])
-    for _, metric, weight, _ in COMPONENTS if weight == 1
+    for metric in PRIMARY_SIX_METRICS
 }
 active_available = sum(available_now.values())
 latest_raw = raw.loc[latest_date] if latest_date is not None else pd.Series(dtype=float)
@@ -247,8 +253,8 @@ metric_latest_dates = {
 }
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Active components available", f"{active_available} / 7")
-c2.metric("Dashboard completeness", f"{active_available / 7:.0%}")
+c1.metric("Six-metric inputs available", f"{active_available} / 6")
+c2.metric("Six-metric completeness", f"{active_available / 6:.0%}")
 c3.metric("Latest source date", latest_date.strftime("%d %b %Y") if latest_date is not None else "Unavailable")
 c4.metric("Composite score", "NOT CALCULATED")
 st.caption("Completeness is assessed on the common latest source date. Cards show each metric's own latest valid date. No missing values are carried forward.")
@@ -305,7 +311,7 @@ with st.expander("Experimental component weights", expanded=False):
             )
 
 # Experimental six-metric composite; mCTC remains a separate missing seventh component.
-SIX_METRICS = ("puell_multiple", "mvrv", "mvrv_z_score", "transaction_fees", "terminal_price", "mctc")
+SIX_METRICS = PRIMARY_SIX_METRICS
 six_weights = {name: float(weight_values.get(name, 1.0)) for name in SIX_METRICS}
 six_composite_history = build_six_metric_research_composite(risk_frame, weights=six_weights)
 six_valid_history = six_composite_history["composite_risk"].dropna() if not six_composite_history.empty else pd.Series(dtype=float)
