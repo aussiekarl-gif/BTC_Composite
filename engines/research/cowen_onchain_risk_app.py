@@ -667,7 +667,7 @@ if price_series is not None:
 if chart_view == "BTC price + six-metric risk" and six_complete_now:
     six_line = six_composite_history["composite_risk"].dropna()
     six_custom = historical_risk_hover_data(six_line, price_series) if price_series is not None else [["n/a", f"{value:.3f}"] for value in six_line.values]
-    fig.add_trace(go.Scatter(x=six_line.index, y=six_line.values, name="Experimental Six-Metric Risk (6/6)", mode="lines", line=dict(width=2.4, color="#e56b72"), customdata=six_custom, hovertemplate="BTC Risk: %{customdata[1]}<extra></extra>"), secondary_y=True)
+    fig.add_trace(go.Scatter(x=six_line.index, y=six_line.values, name="Experimental Six-Metric Risk (6/6)", mode="lines", line=dict(width=1.68, color="#e56b72"), customdata=six_custom, hovertemplate="BTC Risk: %{customdata[1]}<extra></extra>"), secondary_y=True)
 elif chart_view == "BTC price + selected component" and selected_metric:
     values = risk_frame[selected_metric].dropna()
     component_custom = historical_risk_hover_data(values, price_series) if price_series is not None else [["n/a", f"{value:.3f}"] for value in values.values]
@@ -676,7 +676,7 @@ elif chart_view == "BTC price + selected component" and selected_metric:
             x=values.index, y=values.values,
             name=metric_labels[selected_metric],
             mode="lines",
-            line=dict(width=2.0),
+            line=dict(width=1.4),
             customdata=component_custom,
             hovertemplate=metric_labels[selected_metric] + ": %{customdata[1]}<extra></extra>",
         ),
@@ -690,7 +690,7 @@ elif chart_view == "Risk components (small multiples)":
         with panel_cols[idx % 2]:
             mini = go.Figure(go.Scatter(
                 x=values.index, y=values.values, mode="lines",
-                name=metric_labels[metric], line=dict(width=1.6),
+                name=metric_labels[metric], line=dict(width=1.12),
                 hovertemplate="%{y:.1%}<extra></extra>",
             ))
             mini.update_layout(
