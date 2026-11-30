@@ -5,11 +5,11 @@
   "source_csv_url": "https://charts.explore21.com/data/bitcoin-mvrv-ratio.csv",
   "method_version": 2,
   "license": "CC BY 4.0",
-  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-mvrv-ratio, accessed 2026-11-29",
-  "retrieved_at_utc": "2026-11-29T23:01:08.183847+00:00",
+  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-mvrv-ratio, accessed 2026-11-30",
+  "retrieved_at_utc": "2026-11-30T04:06:52.329474+00:00",
   "first_date_utc": "2011-09-16",
-  "last_date_utc": "2026-11-28",
-  "observations": 5553,
+  "last_date_utc": "2026-11-29",
+  "observations": 5554,
   "columns": [
     "mvrv_ratio",
     "btc_close_usd"
@@ -18,6 +18,6 @@
     "mvrv_ratio": 0,
     "btc_close_usd": 0
   },
-  "sha256_csv": "5b195d2eb230e32b795d4d3b46494c62101bd65cd61451fa6ad29f70b905b201",
+  "sha256_csv": "594f0a59188fd017bbd4cd0108d31e8741fb3967bc7f38eb5923da70d984c473",
   "historical_vintage_note": "Explore21's published point-in-time vintages begin 2026-11-18; earlier historical rows are not verified historical vintages."
 }
