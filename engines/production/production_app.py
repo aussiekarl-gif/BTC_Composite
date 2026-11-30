@@ -8,6 +8,7 @@ _REPO_ROOT = _Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in _sys.path:
     _sys.path.insert(0, str(_REPO_ROOT))
 
+from engines.chart_interaction import apply_chart_crosshair
 from engines.production import production_model as _model
 from engines.shared.dca_purchase_status import dca_purchase_display
 from engines.shared.portfolio_store import load_portfolio, save_portfolio
@@ -1412,6 +1413,7 @@ elif mode == "DCA Today":
         margin=dict(l=20, r=20, t=20, b=20),
         height=380,
     )
+    apply_chart_crosshair(fig_occurrence)
     st.plotly_chart(fig_occurrence, width="stretch")
     st.caption(
         f"Current risk {current_risk:.3f} (orange bar). Each valid risk bucket is labelled with its DCA buy multiplier. The chart shows the percentage "
