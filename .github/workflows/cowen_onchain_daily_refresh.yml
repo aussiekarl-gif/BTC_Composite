@@ -186,7 +186,7 @@ jobs:
               "last_date_utc": payload["points"][-1][0] + "T00:00:00Z",
               "resolution": "1d",
           }
-          Path(sys.argv[2]).write_text(json.dumps(metadata, indent=2) + "\\n", encoding="utf-8")
+          Path(sys.argv[2]).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           print(f"Prepared Algoros CDD through {payload['points'][-1][0]}")
           PY
           install -m 0644 "$tmp_json" data/algoroscdd.json
