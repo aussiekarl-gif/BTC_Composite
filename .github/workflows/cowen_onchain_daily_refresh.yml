@@ -18,6 +18,7 @@ on:
       - "engines/research/coinmetrics_community.py"
       - "engines/research/aethereal_public_data.py"
       - "engines/research/obm_cdd_public_data.py"
+      - "engines/research/cowen_onchain_risk_app.py"
 
 permissions:
   contents: write
@@ -172,13 +173,30 @@ jobs:
           PY
           # Publish only after the downloaded payload passes every integrity check.
           install -m 0644 "$tmp_json" data/algoroscdd.json
-          echo "Accepted Algoros CDD through $(python -c 'import json; print(json.load(open("data/algoroscdd.json"))["points"][-1][0])')"
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          payload = json.loads(Path("data/algoroscdd.json").read_text(encoding="utf-8"))
+          metadata = {
+              "source": "Algoros",
+              "source_url": "https://algoros.ai/data/cdd.json",
+              "attribution": "Source: algoros.ai",
+              "retrieved_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+              "last_date_utc": payload["points"][-1][0] + "T00:00:00Z",
+              "resolution": "1d",
+          }
+          Path("data/algoroscdd.metadata.json").write_text(
+              json.dumps(metadata, indent=2) + "\\n", encoding="utf-8"
+          )
+          print(f"Accepted Algoros CDD through {payload['points'][-1][0]}")
+          PY
       - name: Reject corrupted or regressed source snapshots before publication
         run: python -m engines.research.cowen_onchain_snapshot_guard --baseline /tmp/cowen_onchain_baseline --candidate data/research/cowen_onchain
       - name: Commit successful source updates (partial refresh allowed)
         run: |
           set -euo pipefail
-          git add data/research/cowen_onchain data/algoroscdd.json
+          git add data/research/cowen_onchain data/algoroscdd.json data/algoroscdd.metadata.json
           if git diff --cached --quiet; then
             echo "No valid source snapshot changes to commit."
             exit 0
@@ -222,6 +240,7 @@ jobs:
             echo "| Aethereal | ${AETHEREAL:-not-run} |"
             echo "| Open Bitcoin Metrics | ${OBM:-not-run} |"
             echo "| Algoros CDD extension | ${ALGOROS:-not-run} |"
+            echo "Source attribution: Source: algoros.ai (personal research use)."
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "${EXPLORE21}" != "success" ] || [ "${COINMETRICS}" != "success" ] || [ "${AETHEREAL}" != "success" ] || [ "${OBM}" != "success" ]; then
             echo "One or more sources failed; any independently validated updates were published, and this run is marked failed for visibility."
