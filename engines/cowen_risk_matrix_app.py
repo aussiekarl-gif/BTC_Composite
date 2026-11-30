@@ -453,8 +453,7 @@ def _plot_risk_line(risk_line: pd.Series, price_line: Optional[pd.Series] = None
         line=dict(color="#EF5350", width=1.7),
         customdata=risk_custom,
         hovertemplate=(
-            "%{x|%d %B %Y}<br>BTC Price: %{customdata[0]}<br>"
-            "BTC Risk: %{y:.3f}<extra></extra>"
+            "%{x|%d %B %Y}<br>BTC Risk: %{y:.3f}<extra></extra>"
         ),
     ), secondary_y=False)
     if price_line is not None and pd.to_numeric(price_line, errors="coerce").notna().any():
@@ -464,8 +463,7 @@ def _plot_risk_line(risk_line: pd.Series, price_line: Optional[pd.Series] = None
             line=dict(color="#2196F3", width=1.6),
             customdata=risk_line.reindex(price_aligned.index).to_numpy(),
             hovertemplate=(
-                "%{x|%d %B %Y}<br>BTC Price: $%{y:,.2f}<br>"
-                "BTC Risk: %{customdata:.3f}<extra></extra>"
+                "%{x|%d %B %Y}<br>BTC Price: $%{y:,.2f}<extra></extra>"
             ),
         ), secondary_y=True)
     start = pd.Timestamp(risk_line.index.min())
