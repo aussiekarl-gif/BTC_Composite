@@ -180,11 +180,27 @@ class CowenOnchainRiskTests(unittest.TestCase):
                 "date_utc": date_text,
                 "cdd_btc_days": np.ones(len(dates)) * 1000,
             }).to_csv(target / "obm_cdd_btcxdays_daily.csv", index=False)
+            import json
+            algoros_points = [
+                [date.strftime("%Y-%m-%d"), 10000.0, 1000.0]
+                for date in dates[-35:]
+            ]
+            algoros_points.extend([
+                [(dates[-1] + pd.Timedelta(days=1)).strftime("%Y-%m-%d"), 10000.0, 1001.0],
+                [(dates[-1] + pd.Timedelta(days=2)).strftime("%Y-%m-%d"), 10000.0, 1002.0],
+            ])
+            (root / "algoroscdd.json").write_text(
+                json.dumps({"name": "cdd", "points": algoros_points}),
+                encoding="utf-8",
+            )
 
             raw = build_existing_raw_candidates(root)
             self.assertAlmostEqual(raw["puell_multiple_explore21"].iloc[-1], 1.5)
             self.assertAlmostEqual(raw["mvrv_explore21"].iloc[-1], 1.2)
             self.assertAlmostEqual(raw["mvrv_z_score_explore21"].iloc[-1], 1.0)
+            self.assertAlmostEqual(
+                raw.loc[dates[-1] + pd.Timedelta(days=2), "cdd_btc_days"], 1002.0
+            )
             self.assertAlmostEqual(raw["mvrv_coinmetrics_crosscheck"].iloc[-1], 1.21)
             self.assertAlmostEqual(raw["coinmetrics_price_usd"].iloc[-1], 10001)
             self.assertAlmostEqual(raw["transaction_fees_btc_candidate"].iloc[-1], 1.2)
