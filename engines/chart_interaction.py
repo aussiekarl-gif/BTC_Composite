@@ -13,7 +13,7 @@ def apply_chart_crosshair(figure):
     figure.update_layout(
         hovermode="x unified",
         hoverlabel=dict(namelength=-1),
-        hoverdistance=20,
+        hoverdistance=60,
         spikedistance=20,
     )
     figure.update_xaxes(
