@@ -46,3 +46,12 @@ Find a fresh raw CDD observation source with machine-readable daily history, tra
 - Blocklytics CDD API docs: https://docs.blocklytics.net/endpoints/cdd
 - OnChainLab CDD: https://onchainlab.net/metrics/cdd
 - BitcoinVero: https://bitcoinvero.com/metrics/utxo_cdd/
+
+## Direct endpoint access test (30 Nov 2026)
+
+- Algoros methodology identifies the JSON pattern `/data/<slug>.json`. Its CDD page links AlgoCharts with indicator code `oc_btc_bdd` (the displayed code appears to be a site-specific indicator identifier; do not assume it is the file slug). Candidate URLs tested via public web retrieval: `/data/cdd.json`, `/data/cdd.csv`, and `/data/oc_btc_bdd.json`. Retrieval returned inaccessible/error responses. Therefore no actual endpoint, CSV, or history was verified. The metric page reports daily updates and history 2011–, but current page's "Today" number is not a dated historical observation.
+- Blocklytics CDD endpoint documented as `GET https://api.blocklytics.net/api/public/v1/cdd`, with day/block windows, from/to, limit up to 100,000, and JSON/CSV formats. Requires `x-api-key`; no key available for a test, so no data retrieved. This is not a free unauthenticated replacement.
+- CoinGlass raw CDD page confirms 23,051,344.6504 BTC-days for 28 Nov 2026, but API access requires subscription/API key and plan-specific historical ranges. No free raw historical export verified.
+- Bitcoin by the Numbers reports data through 25 Nov 2026 and advertises a CSV; page retrieval returned 403, so exact CSV endpoint and contents remain unverified.
+
+**Conclusion:** no fresh candidate has yet passed direct machine-retrieval testing in this environment. This is an access-verification limitation, not evidence the files do not exist.
