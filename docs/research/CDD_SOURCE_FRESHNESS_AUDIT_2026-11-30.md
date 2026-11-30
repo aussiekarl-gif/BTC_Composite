@@ -43,3 +43,27 @@ CDD is used in cumulative Value Days Destroyed and Terminal Price, so replacing 
 No candidate currently meets all requirements for immediate automated replacement. AskTheTape is the newest public daily observation but has a material threshold-method difference and does not provide free CSV/API access. CoinGlass is two days ahead of OBM in the public display, but a machine-readable full-history route is not yet confirmed. Bitcoin by the Numbers exposes a CSV, but its upstream vendor/coverage/fetch endpoint needs investigation. Newhedge requires a token.
 
 **Recommendation:** Keep OBM as the reproducible baseline; use public page readings as freshness cross-checks only. Continue investigating Bitcoin by the Numbers' CSV download endpoint and CoinGlass access. Do not alter the composite, score, or Production.
+
+
+## Addendum — further candidates reviewed (30 Nov 2026)
+
+| Candidate | Freshness / access | Findings | Decision |
+|---|---|---|---|
+| **ChainQuery CDD** | Public research page; production API is bearer-token gated; no public raw full-history CSV/API route verified | Method documented from own Bitcoin Core node, block verbosity 3 prevout data; CDD = input BTC × age using block timestamps, clamped negative ages to zero. Reports 100% chain scan through block 978,058 and large input count. | Promising independent full-chain implementation, but without an accessible daily raw history/export and independent parity test, not integrable yet. |
+| **OnChainLab** | Free full-series JSON / full daily CSV advertised; last observed dataset date 16 Oct 2026 | Self-hosted archive node, but public dataset is stale. Its page and correction history document defects/recalculations including creation-height reconstruction, duplicate spends and age weighting corrections. | Excluded pending a fresh snapshot and independent full-history validation. |
+| **Explore21** | Free CSV/API, no key; updated frequently; 18 metrics listed | Own-node data; point-in-time vintages with OpenTimestamps fingerprints are retained from 18 Nov 2026. Current metric catalog does not include raw CDD, but provides MVRV/MVRV-Z, Puell and related data. | Strong for point-in-time backtest hygiene and other metrics; not a CDD replacement. |
+| **Blocklytics CDD** | API documented, key required; date filters, day/block granularity, CSV/JSON and up to 100,000 rows/request | Method is standard CDD; documentation confirms export controls. Pricing/access and a complete history acquisition test remain outstanding. | Candidate if access becomes practical; no integration. |
+| **SatoshiBench recent CDD** | Public recent-block metric; endpoint for recent CDD JSON identified | Recent 144-block window, not full daily genesis-to-tip history. | Useful near-real-time cross-check only; not suitable for cumulative Terminal Price. |
+
+### Newly observed independent public readings (not parity evidence)
+
+- CoinGlass raw CDD: 26 Nov 2026, 10,601,023.6385 BTC-days.
+- CoinGlass entity-adjusted CDD: 27 Nov 2026, 26,088,777.8079 BTC-days. Entity-adjusted methodology is not raw CDD and cannot replace it.
+- AskTheTape: latest daily values shown through 29 Nov; threshold below 0.01 BTC remains material.
+- ChainQuery reports its independent node method and chain scan, but its historical daily series has not been retrieved or compared.
+
+These values are provider cross-checks only; dates, entity filters, dust thresholds, timestamp rules and aggregation methods differ. Never average them or treat their disagreement as a price signal.
+
+### Backtest data-quality note
+
+Explore21's point-in-time vintages/fingerprints are a useful pattern for future validation: freeze the data version used in each experiment and distinguish data available at the time from later revisions. The current CDD replacement blocker remains access to a fresh, full-history daily raw CDD series plus method-parity evidence.
