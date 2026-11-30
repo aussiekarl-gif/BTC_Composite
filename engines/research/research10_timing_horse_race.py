@@ -83,7 +83,10 @@ def build_matched_weekly_rows(data_dir: Path) -> list[dict]:
         risk10 = r10.at[sunday, "research10_risk"]
         risk59 = v59.at[sunday, "risk_score"] if "risk_score" in v59 else np.nan
         price_usd = float(btc.at[monday, "price"])
+        risk59_source = str(v59.at[sunday, "risk_score_source"]) if "risk_score_source" in v59 else ""
         if not (np.isfinite(risk10) and 0 <= risk10 <= 1 and
+                np.isfinite(risk59) and 0 <= risk59 <= 1 and
+                risk59_source == "Walk-forward Power Law" and
                 np.isfinite(price_usd) and price_usd > 0):
             continue
         fx_pos = fx.index.searchsorted(sunday, side="right") - 1
@@ -98,7 +101,7 @@ def build_matched_weekly_rows(data_dir: Path) -> list[dict]:
             "btc_price_aud": price_usd / usd_per_aud,
             "risk10": float(risk10),
             "risk_score": float(risk59) if np.isfinite(risk59) else float("nan"),
-            "risk_score_source": "Walk-forward Power Law",
+            "risk_score_source": risk59_source,
         }
         rows.append(row)
     if len(rows) < 104:
