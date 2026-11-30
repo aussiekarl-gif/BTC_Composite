@@ -657,8 +657,7 @@ if price_series is not None:
             mode="lines", line=dict(width=2.2, color="#168bd2"),
             customdata=price_custom,
             hovertemplate=(
-                "%{x|%d %b %Y}<br>BTC Price: %{customdata[0]}<br>"
-                "BTC Risk: %{customdata[1]}<extra></extra>"
+                "%{x|%d %b %Y}<br>BTC Price: %{customdata[0]}<extra></extra>"
             ) if price_custom is not None else
             "%{x|%d %b %Y}<br>BTC Price: $%{y:,.2f}<extra></extra>",
         ),
@@ -668,7 +667,7 @@ if price_series is not None:
 if chart_view == "BTC price + six-metric risk" and six_complete_now:
     six_line = six_composite_history["composite_risk"].dropna()
     six_custom = historical_risk_hover_data(six_line, price_series) if price_series is not None else [["n/a", f"{value:.3f}"] for value in six_line.values]
-    fig.add_trace(go.Scatter(x=six_line.index, y=six_line.values, name="Experimental Six-Metric Risk (6/6)", mode="lines", line=dict(width=2.4, color="#e56b72"), customdata=six_custom, hovertemplate="%{x|%d %b %Y}<br>BTC Price: %{customdata[0]}<br>BTC Risk: %{customdata[1]}<extra></extra>"), secondary_y=True)
+    fig.add_trace(go.Scatter(x=six_line.index, y=six_line.values, name="Experimental Six-Metric Risk (6/6)", mode="lines", line=dict(width=2.4, color="#e56b72"), customdata=six_custom, hovertemplate="%{x|%d %b %Y}<br>BTC Risk: %{customdata[1]}<extra></extra>"), secondary_y=True)
 elif chart_view == "BTC price + selected component" and selected_metric:
     values = risk_frame[selected_metric].dropna()
     component_custom = historical_risk_hover_data(values, price_series) if price_series is not None else [["n/a", f"{value:.3f}"] for value in values.values]
@@ -679,7 +678,7 @@ elif chart_view == "BTC price + selected component" and selected_metric:
             mode="lines",
             line=dict(width=2.0),
             customdata=component_custom,
-            hovertemplate="%{x|%d %b %Y}<br>BTC Price: %{customdata[0]}<br>" + metric_labels[selected_metric] + ": %{customdata[1]}<extra></extra>",
+            hovertemplate="%{x|%d %b %Y}<br>" + metric_labels[selected_metric] + ": %{customdata[1]}<extra></extra>",
         ),
         secondary_y=True,
     )
