@@ -160,6 +160,14 @@ def cached_prior_risk_frame(series_map):
 
 
 
+
+# Explicit cache invalidation after source CSVs have been refreshed in the repository.
+# This only rebuilds local research calculations; it does not fetch sources or alter Production.
+if st.button("Refresh research calculations now", help="Clear cached local CSV parsing and percentile calculations, then rerun this Research page."):
+    cached_raw_candidates.clear()
+    cached_prior_risk_frame.clear()
+    st.rerun()
+
 def historical_risk_hover_data(risk_series, price_series):
     """Build aligned custom hover data: BTC price USD and risk score.
 
@@ -311,6 +319,24 @@ else:
     st.caption("All six component histories must overlap. No partial score is substituted.")
 
 st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not Cowen's proprietary indicator. Research only; backtesting and forward validation required.")
+# Explicitly report component availability at the latest common raw-data date.
+with st.expander("Six-input composite diagnostics", expanded=not six_complete_now):
+    st.caption("Component data dates are reported individually. A score is only valid on a date when all six component risk values exist; no partial mean is used as a composite.")
+    diagnostic_rows = []
+    for component in SIX_METRICS:
+        component_series = risk_frame[component] if component in risk_frame.columns else pd.Series(dtype=float)
+        latest_component_score_date = component_series.dropna().index.max() if component_series.notna().any() else None
+        diagnostic_rows.append({
+            "Component": component.replace("_", " ").title(),
+            "Latest risk-score date": latest_component_score_date.strftime("%Y-%m-%d") if latest_component_score_date is not None else "Unavailable",
+            "Available on latest raw date": bool(latest_date is not None and latest_date in component_series.index and pd.notna(component_series.loc[latest_date])),
+        })
+    st.dataframe(pd.DataFrame(diagnostic_rows), hide_index=True, use_container_width=True)
+    if six_complete_now:
+        st.success(f"Latest complete six-input score: {six_latest_date:%Y-%m-%d}. The gauge uses this date, not necessarily the latest date of every source file.")
+    else:
+        st.warning("No complete six-input risk score is currently available. This diagnostic identifies the latest available component dates without substituting a partial score.")
+
 
 # Research 10 gauge visualization: composite requires complete six-component
 # overlap. Component gauges use their own latest valid dates without filling.
