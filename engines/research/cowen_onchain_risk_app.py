@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from engines.chart_interaction import apply_chart_crosshair
 from engines.research import cowen_onchain_risk as cowen_risk
 
 ACTIVE_METRICS = cowen_risk.ACTIVE_METRICS
@@ -482,6 +483,7 @@ def _risk_gauge(value, title, *, height=220, available=True):
             x=0.5, y=0.45, xref="paper", yref="paper",
             showarrow=False, font=dict(size=18, color="#f1f5f9"),
         )
+    apply_chart_crosshair(gauge)
     st.plotly_chart(gauge, use_container_width=True, config={"displaylogo": False})
 
 def _score_freshness(date_value):
@@ -699,6 +701,7 @@ elif chart_view == "Risk components (small multiples)":
                 title=metric_labels[metric], showlegend=False,
             )
             mini.update_yaxes(range=[0, 1], tickformat=".0%")
+            apply_chart_crosshair(mini)
             st.plotly_chart(mini, use_container_width=True, config={"displaylogo": False})
 
 ma_days = {"7D": 7, "30D": 30, "90D": 90, "365D": 365}.get(moving_average)
@@ -770,6 +773,7 @@ fig.update_yaxes(
 )
 if chart_type == "Colour-Coded":
     fig.update_traces(selector=dict(name="BTC Price"), line=dict(color="#168bd2", width=2.5))
+apply_chart_crosshair(fig)
 st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
 
 if price_series is None:
