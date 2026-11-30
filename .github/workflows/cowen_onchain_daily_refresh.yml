@@ -171,13 +171,13 @@ jobs:
                   raise SystemExit("Algoros extension is not contiguous after OBM baseline")
           print(f"Validated Algoros CDD: {len(parsed)} points; overlap={len(overlap)}; latest={days[-1]}; OBM through={baseline_max}")
           PY
-          # Publish only after the downloaded payload passes every integrity check.
-          install -m 0644 "$tmp_json" data/algoroscdd.json
-          python - <<'PY'
-          import json
+          # Prepare both files first; publish the pair only after all steps succeed.
+          tmp_metadata="$(mktemp)"
+          python - "$tmp_json" "$tmp_metadata" <<'PY'
+          import json, sys
           from datetime import datetime, timezone
           from pathlib import Path
-          payload = json.loads(Path("data/algoroscdd.json").read_text(encoding="utf-8"))
+          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           metadata = {
               "source": "Algoros",
               "source_url": "https://algoros.ai/data/cdd.json",
@@ -186,11 +186,12 @@ jobs:
               "last_date_utc": payload["points"][-1][0] + "T00:00:00Z",
               "resolution": "1d",
           }
-          Path("data/algoroscdd.metadata.json").write_text(
-              json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
-          )
-          print(f"Accepted Algoros CDD through {payload['points'][-1][0]}")
+          Path(sys.argv[2]).write_text(json.dumps(metadata, indent=2) + "\\n", encoding="utf-8")
+          print(f"Prepared Algoros CDD through {payload['points'][-1][0]}")
           PY
+          install -m 0644 "$tmp_json" data/algoroscdd.json
+          install -m 0644 "$tmp_metadata" data/algoroscdd.metadata.json
+          rm -f "$tmp_metadata"
       - name: Reject corrupted or regressed source snapshots before publication
         run: python -m engines.research.cowen_onchain_snapshot_guard --baseline /tmp/cowen_onchain_baseline --candidate data/research/cowen_onchain
       - name: Commit successful source updates (partial refresh allowed)
