@@ -354,5 +354,49 @@ class CowenOnchainRiskTests(unittest.TestCase):
         self.assertIn("MCTC", app_source)
         self.assertIn("import plotly.graph_objects as go", app_source)
 
+    def test_research10_daily_snapshot_uses_complete_six_input_score(self):
+        from unittest.mock import patch
+        from pathlib import Path
+        from engines.research.research10_daily_snapshot import (
+            COMPONENT_COLUMNS,
+            build_snapshot,
+        )
+
+        dates = pd.date_range("2025-01-01", periods=400, freq="D", tz="UTC")
+        raw = pd.DataFrame(index=dates)
+        for offset, column in enumerate(COMPONENT_COLUMNS.values(), start=1):
+            raw[column] = np.arange(len(dates), dtype=float) * offset + offset
+        raw["cdd_btc_days"] = np.arange(len(dates), dtype=float)
+        with patch(
+            "engines.research.research10_daily_snapshot.build_public_raw_candidates",
+            return_value=raw,
+        ):
+            snapshot = build_snapshot(Path("unused-test-data"))
+
+        self.assertEqual(snapshot["status"], "complete")
+        self.assertEqual(snapshot["score_date"], dates[-1].date().isoformat())
+        self.assertEqual(set(snapshot["component_risk"]), set(COMPONENT_COLUMNS))
+        self.assertTrue(0.0 <= snapshot["composite_risk"] <= 1.0)
+        self.assertEqual(snapshot["latest_cdd_date"], dates[-1].date().isoformat())
+
+    def test_research10_daily_snapshot_never_publishes_partial_score(self):
+        from unittest.mock import patch
+        from pathlib import Path
+        from engines.research.research10_daily_snapshot import build_snapshot
+
+        dates = pd.date_range("2025-01-01", periods=400, freq="D", tz="UTC")
+        raw = pd.DataFrame(index=dates)
+        raw["puell_multiple_explore21"] = np.arange(len(dates), dtype=float)
+        with patch(
+            "engines.research.research10_daily_snapshot.build_public_raw_candidates",
+            return_value=raw,
+        ):
+            snapshot = build_snapshot(Path("unused-test-data"))
+
+        self.assertEqual(snapshot["status"], "incomplete")
+        self.assertIsNone(snapshot["score_date"])
+        self.assertIsNone(snapshot["composite_risk"])
+        self.assertEqual(snapshot["component_risk"], {})
+
 if __name__ == "__main__":
     unittest.main()
