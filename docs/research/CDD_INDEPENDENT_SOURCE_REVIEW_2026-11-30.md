@@ -218,3 +218,14 @@ The source remains **not acquired and not validated**. No numerical comparison c
 - record retrieval date, dataset vintage, row count, date range, gaps and duplicate dates.
 
 No project data, Research10, Production, dashboard, signal, or notification changes are made by this follow-up.
+
+
+## OnChainLab freshness-claim check — 30 November 2026
+
+A fresh read of the public CDD page and site home page confirms that the published CDD series still ends on **16 October 2026**. The CDD page reports 6,236 daily rows from 12 January 2009 to 16 October 2026 and labels the series as refreshed every day. The home page likewise reports the whole dataset as of 16 October 2026. On 30 November this is a 45-day-old cutoff, not a current daily feed.
+
+This matters separately from the calculation-correction risk: even if the historical series were eventually validated, its current public snapshot is not suitable as a live freshness extension to OBM (whose current file cutoff is 24 November in this project). The page's claim of daily refresh and the visible 16 October cutoff are in tension. The raw JSON endpoint responds as JSON at the URL level, but the browser exposes no readable body; no actual payload or checksum has been acquired.
+
+**Decision:** classify OnChainLab as a potentially useful historical independent-method research candidate only, not a live feed. Before further work, require the provider to publish a newer snapshot or explain why the visible daily-refresh statement coexists with a 16 October data cutoff. The correction-history and independent correctness checks remain mandatory.
+
+No project data, model, Research10, Production, dashboard, signal, or notification changes are made.
