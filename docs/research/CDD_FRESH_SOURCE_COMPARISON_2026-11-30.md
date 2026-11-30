@@ -1,0 +1,48 @@
+# Fresh CDD Source Comparison — 30 Nov 2026
+
+**Research-only.** No production code, Research 10 score, CDD series, or notifications changed.
+
+## Purpose
+Find a fresh raw CDD observation source with machine-readable daily history, transparent method, and acceptable parity against the current baseline. Freshness alone is insufficient for cumulative VDD / Terminal Price calculations.
+
+## Candidate comparison
+
+| Source | Latest public observation | Coverage/access | Status |
+|---|---|---|---|
+| OBM (baseline) | 24 Nov 2026 | Full daily history; accessible CSV; CC BY 4.0; parity-tested with BitcoinVero through 22 Sep | Keep baseline; delayed |
+| Algoros | Public page says daily, own-node; current page reading observed 30 Nov, not a dated daily row | Method page says JSON at /data/<slug>.json; likely /data/cdd.json unverified; page states history 2011+ | Promising, retrieval/history/licence/parity unresolved |
+| CoinGlass raw CDD | 28 Nov 2026: 23,051,344.6504 BTC-days | Page claims 6,539 points since 2009-01-03; raw export/API route not verified | Freshness candidate; machine access/parity unresolved |
+| AskTheTape | 28 Nov 2026: 23,400,786 CDD | Full history claimed since 2009-01-03; ledger includes outputs >=0.01 BTC; node extension since 23 Jul 2026; export available | Fresh, but cutoff changes metric; parity and reproducible retrieval must be tested |
+| Bitcoin by the Numbers | 25 Nov 2026 | CSV download advertised, actual download route inaccessible during audit; source rotation | Fresh candidate; retrieval and method parity unresolved |
+| Newhedge | Recent page snapshot | CSV/XLS/JSON download buttons; direct file access failed; full export/API may be paid | Not verified machine access |
+| Blocklytics | Public endpoint docs | API key required; date range, CSV/JSON supported, up to 100,000 rows | Could be viable if access/pricing allows; no integration |
+| OnChainLab | 16 Oct 2026 | Full-history JSON/CSV advertised; own archive node | Too stale currently; method and parity audit required |
+| BitcoinVero v2.0.0 | 23 Sep 2026 (partial day) | Verified accessible tagged CSV; CC BY 4.0 | Static parity benchmark, not fresh feed |
+
+## Important metric differences
+
+- **Raw CDD** counts age-days destroyed by spent outputs. It is sensitive to internal wallet/custody movements.
+- **Entity-adjusted CDD** is a different metric; it filters recognized same-entity transfers and must not be substituted into the raw series.
+- **AskTheTape's 0.01 BTC threshold** excludes smaller outputs. That can produce a materially different CDD series, especially in early history and periods with many small UTXOs. Do not assume parity with the raw full-output series.
+- **Algoros** states it does not filter transfers between wallets of the same owner, but its public history begins in 2011 and its exact machine-readable CDD endpoint remains unverified.
+- CoinGlass displays a recent raw CDD value, but the chart page alone does not prove the API route, licence, or reproducible historical export.
+
+## Decision / next validation steps
+
+1. Keep OBM as the Research 10 baseline; no splicing.
+2. Test a direct, reproducible export for Algoros, CoinGlass and Bitcoin by the Numbers.
+3. If export access is found, compare common dates against OBM and BitcoinVero, report date alignment, missing days, scale, max/median/mean absolute differences, and cumulative CDD drift.
+4. Assess early-history gaps and their effect on cumulative VDD and Terminal Price before any source substitution.
+5. Do not recalculate or promote the score until freshness, access, licence, history coverage, and method parity are verified.
+
+## Public references
+
+- Algoros CDD: https://algoros.ai/metrics/cdd/
+- Algoros methodology: https://algoros.ai/methodology/
+- CoinGlass raw CDD: https://www.coinglass.com/pro/onchain/bitcoin-daily-coin-days-destroyed
+- AskTheTape CDD: https://askthetape.com/m/coin-days-destroyed/
+- Bitcoin by the Numbers CDD: https://bitcoinbythenumbers.com/metrics/cdd/
+- Newhedge CDD: https://ws.newhedge.io/bitcoin/coin-days-destroyed
+- Blocklytics CDD API docs: https://docs.blocklytics.net/endpoints/cdd
+- OnChainLab CDD: https://onchainlab.net/metrics/cdd
+- BitcoinVero: https://bitcoinvero.com/metrics/utxo_cdd/
