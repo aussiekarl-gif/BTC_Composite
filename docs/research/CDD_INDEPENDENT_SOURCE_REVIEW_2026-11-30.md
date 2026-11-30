@@ -115,3 +115,36 @@ Algoros supplies 25–29 November, beyond the OBM file cutoff. Its 25 November C
 4. The Bitcoin by the Numbers/BGeometrics file remains a separate numerical lineage candidate, but has its own material daily discrepancies and missing dates; it is not yet approved as a replacement.
 5. No Research10, Production, dashboard, signal, or notification changes are authorised by this audit.
 
+
+
+## Follow-on source-independence assessment — 30 November 2026
+
+The raw Algoros comparison changes how the existing cross-provider checks should be interpreted.
+
+### BitcoinVero is not currently independent numerical corroboration either
+
+The repository's existing regression test, `tests/test_cdd_cross_provider_parity.py`, compares the pinned BitcoinVero v2 CSV with OBM on at least 6,400 complete common dates. It requires:
+- maximum daily absolute difference no greater than 0.0001 BTC-days; and
+- cumulative absolute difference no greater than 0.001 BTC-days.
+
+That is effectively exact numerical parity, not merely similar methodology. BitcoinVero v2 remains useful as a pinned reproducibility/regression fixture, but it should not be described as an independent numerical cross-check of OBM unless its upstream data lineage is established separately. Its final date is partial (2026-09-23), so it is not a current feed in any case.
+
+### Current source-lineage picture
+
+| Candidate | Numerical relationship to OBM | Independence conclusion | Practical role |
+|---|---|---|---|
+| OBM | Baseline | Primary documented source | Keep baseline |
+| Algoros | Near-exact mirror over 5,578 dates; five newer days | Independent calculation claimed by provider, but numerical lineage unverified | Freshness candidate only; not corroboration |
+| BitcoinVero v2 | Regression test enforces near-exact parity over 6,400+ dates | Independent numerical lineage not demonstrated | Pinned regression fixture only |
+| Bitcoin by the Numbers / BGeometrics | Strong correlation but material daily tail discrepancies and missing dates | Separate numerical series; provenance traces to BGeometrics, not independent from that lineage | Research candidate; not approved |
+| OnChainLab | No raw payload comparison completed | Provider claims own archive-node/UTXO reconstruction; strongest outstanding historical independent-source candidate, but stale to 2026-10-16 and reuse terms unresolved | Investigate only; no integration |
+| ChainQuery | No daily raw payload acquired | Own Bitcoin Core method claimed; API gated | Access-dependent candidate |
+
+### Next acquisition priority
+
+1. **OnChainLab:** obtain the actual JSON/CSV payload from its public endpoints in an environment that can retrieve the bytes. Record checksum, retrieval timestamp, licence/terms, schema, row count, date coverage, gaps, and methodology version. Its reported historical correction/reconstruction caveats must be reviewed before treating it as a benchmark.
+2. **ChainQuery / Blocklytics:** only pursue if an affordable lawful full-history export can be obtained. A recent chart value or an API requiring a paid key is not enough.
+3. **Bitcoin by the Numbers/BGeometrics:** retain the existing separate-series discrepancy analysis; do not call it independent from BGeometrics, and do not silently fill its missing days.
+4. Do not spend further effort treating exact-parity datasets as independent confirmation. Require source-lineage evidence and full-history numerical comparison before promoting any candidate.
+
+No dataset, model, Research10, Production, dashboard, signal, or notification changes are made by this assessment.
