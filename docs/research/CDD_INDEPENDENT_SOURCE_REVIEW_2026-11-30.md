@@ -76,3 +76,42 @@ Algoros defines coin age from the timestamp of the output's creating block to th
 - OnChainLab about/methodology: https://onchainlab.net/about
 - OnChainLab CDD JSON: https://onchainlab.net/data/series/cdd.json
 - Bitcoin by the Numbers CDD: https://bitcoinbythenumbers.com/metrics/cdd/
+
+
+## Raw Algoros JSON audit — 30 November 2026 (supersedes the access-status and independence assessment above)
+
+The repository now contains the raw provider payload at `data/algoroscdd.json`. It was fetched and parsed successfully from the repository on 30 November 2026.
+
+### File structure and coverage
+
+- JSON metric name: `cdd`; `sample` is `false`.
+- 5,583 points, each shaped as [UTC date, BTC price, CDD].
+- First date: 2011-08-18. Last date: 2026-11-29.
+- All 5,583 dates are valid, strictly daily and without gaps or duplicate dates.
+- Five dates extend beyond the current OBM CSV cutoff of 2026-11-24: 25–29 November 2026.
+- The file's CDD values are in BTC-days. The accompanying price field is not part of the CDD calculation comparison.
+
+### Numerical comparison with OBM
+
+On the 5,578 common dates from 2011-08-18 through 2026-11-24:
+
+- Pearson correlation is effectively 1.000000.
+- Median Algoros/OBM ratio is 0.9999999998.
+- 1st–99th percentile of the relative difference is approximately -0.0000035% to +0.0000037%.
+- Maximum absolute difference is only 4.81 BTC-days, against daily observations that can exceed hundreds of millions.
+- Every overlapping observation is within 0.01% of OBM.
+
+This is not merely broad agreement between independent calculations. The two daily series are numerically indistinguishable at practical analytical precision across the entire overlap. Algoros values appear to be OBM values rounded for publication (the JSON uses fewer decimal places). This does not prove the provider copied OBM: its public methodology claims an independently operated full-node pipeline. However, the raw values provide no independent numerical corroboration of OBM. The source lineage therefore remains unverified and must not be represented as an independent validation source.
+
+### Latest five days and Bitcoin by the Numbers
+
+Algoros supplies 25–29 November, beyond the OBM file cutoff. Its 25 November CDD is 17,527,519 versus 17,524,285.36 in the Bitcoin by the Numbers CSV (difference about 0.018%). The remaining four dates have no matching observations in the current Bitcoin by the Numbers file. These five additional values improve recency but do not establish independent lineage or justify replacing the baseline.
+
+### Revised source decision
+
+1. The earlier statement that Algoros is the priority *independent numerical cross-check* is withdrawn. Keep its provider methodology claim on record, but label numerical independence as unverified.
+2. Treat `data/algoroscdd.json` as a near-exact mirror of the OBM CDD series over the shared history, not as an independent validation dataset.
+3. Do not replace OBM or combine the two series. The five newer Algoros observations may be retained as a separately labelled freshness candidate, but should not silently extend or overwrite OBM until provenance and update reliability are established.
+4. The Bitcoin by the Numbers/BGeometrics file remains a separate numerical lineage candidate, but has its own material daily discrepancies and missing dates; it is not yet approved as a replacement.
+5. No Research10, Production, dashboard, signal, or notification changes are authorised by this audit.
+
