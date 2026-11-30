@@ -331,6 +331,15 @@ if six_complete_now:
         st.info(f"🟠 {freshness_text} — DELAYED")
     else:
         st.warning(f"🔴 {freshness_text} — STALE; do not treat as current")
+        cdd_latest = raw.get("cdd_btc_days", pd.Series(dtype=float)).dropna().index.max() if "cdd_btc_days" in raw else None
+        if cdd_latest is not None and pd.notna(cdd_latest):
+            cdd_age_days = (datetime.now(timezone.utc).date() - cdd_latest.date()).days
+            st.caption(
+                f"CDD input note: calculations use the latest available CDD data through "
+                f"{cdd_latest:%Y-%m-%d} ({cdd_age_days} day(s) old). No newer CDD is "
+                "available in the local snapshot; the score is calculated on this stale date, "
+                "not updated to today's market conditions."
+            )
 else:
     st.warning("🔴 SIX-METRIC SCORE UNAVAILABLE — no complete common date; do not use a partial score.")
 
