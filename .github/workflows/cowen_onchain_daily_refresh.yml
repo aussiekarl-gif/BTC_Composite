@@ -19,6 +19,7 @@ on:
       - "engines/research/aethereal_public_data.py"
       - "engines/research/obm_cdd_public_data.py"
       - "engines/research/cowen_onchain_risk_app.py"
+      - "engines/research/research10_daily_snapshot.py"
 
 permissions:
   contents: write
@@ -194,10 +195,13 @@ jobs:
           rm -f "$tmp_metadata"
       - name: Reject corrupted or regressed source snapshots before publication
         run: python -m engines.research.cowen_onchain_snapshot_guard --baseline /tmp/cowen_onchain_baseline --candidate data/research/cowen_onchain
+      - name: Calculate and publish daily Research10 score snapshot
+        id: research10
+        run: python -m engines.research.research10_daily_snapshot --data-dir data --output data/research10_daily_snapshot.json
       - name: Commit successful source updates (partial refresh allowed)
         run: |
           set -euo pipefail
-          git add data/research/cowen_onchain data/algoroscdd.json data/algoroscdd.metadata.json
+          git add data/research/cowen_onchain data/algoroscdd.json data/algoroscdd.metadata.json data/research10_daily_snapshot.json
           if git diff --cached --quiet; then
             echo "No valid source snapshot changes to commit."
             exit 0
