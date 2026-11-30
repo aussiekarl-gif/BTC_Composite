@@ -1,0 +1,46 @@
+name: Research10 Timing Horse Race
+
+on:
+  pull_request:
+    paths:
+      - "engines/research/research10_timing_horse_race.py"
+      - "tests/test_research10_timing_horse_race.py"
+      - ".github/workflows/research10_timing_horse_race.yml"
+      - "engines/research/cowen_onchain_risk.py"
+      - "engines/research/v59_causal_timing_horse_race.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_research10_timing_horse_race.py
+
+  matched-cohort-research:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run Research10 timing horse race
+        run: python -m engines.research.research10_timing_horse_race --out artifacts/research10_timing_horse_race.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research10-timing-horse-race
+          path: artifacts/research10_timing_horse_race.json
+          if-no-files-found: error
+          retention-days: 30
