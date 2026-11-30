@@ -2,15 +2,17 @@
 
 
 def apply_chart_crosshair(figure):
-    """Add linked vertical/horizontal cursor guides and nearest-point hover.
+    """Add linked cursor guides and a unified numeric readout for every trace at the hovered date.
 
     This is presentation-only: traces, values, axes, calculations and signals are
-    not changed. The spike lines follow the pointer and intersect at its position.
+    not changed. The spike lines follow the pointer and intersect at its position. The unified
+    hover panel lists each trace's actual y value at the nearest shared x value.
     """
     if figure is None or not hasattr(figure, "update_xaxes"):
         return figure
     figure.update_layout(
-        hovermode="closest",
+        hovermode="x unified",
+        hoverlabel=dict(namelength=-1),
         hoverdistance=-1,
         spikedistance=-1,
     )

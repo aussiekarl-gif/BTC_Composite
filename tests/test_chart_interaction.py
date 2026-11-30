@@ -8,7 +8,8 @@ def test_apply_chart_crosshair_adds_linked_axis_spikes():
     returned = apply_chart_crosshair(figure)
 
     assert returned is figure
-    assert figure.layout.hovermode == "closest"
+    assert figure.layout.hovermode == "x unified"
+    assert figure.layout.hoverlabel.namelength == -1
     assert figure.layout.xaxis.showspikes is True
     assert figure.layout.xaxis.spikemode == "across"
     assert figure.layout.xaxis.spikesnap == "cursor"
