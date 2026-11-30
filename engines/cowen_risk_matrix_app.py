@@ -450,7 +450,7 @@ def _plot_risk_line(risk_line: pd.Series, price_line: Optional[pd.Series] = None
     risk_custom = risk_history_hover_customdata(risk_line, price_line)
     fig.add_trace(go.Scatter(
         x=risk_line.index, y=risk_line.values, mode="lines", name="BTC Risk",
-        line=dict(color="#EF5350", width=1.7),
+        line=dict(color="#EF5350", width=1.19),
         customdata=risk_custom,
         hovertemplate=(
             "BTC Risk: %{y:.3f}<extra></extra>"
