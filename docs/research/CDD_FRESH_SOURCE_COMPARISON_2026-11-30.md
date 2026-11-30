@@ -62,3 +62,9 @@ Find a fresh raw CDD observation source with machine-readable daily history, tra
 - The currently published CSV's last observation is **2026-11-24** (verified by reading the file tail), so it is machine-accessible and recent, but it does not advance freshness beyond the existing OBM baseline used by Research 10.
 - Dataset release is v0.1.0 and has no later release identified in this check. The metric is full-node/indexer-derived and includes a transparent script, metadata and limitations; retain as the reproducibility benchmark rather than treating it as a replacement or a newly fresh source.
 - This retrieval test confirms raw file accessibility, not an independent replication or parity validation.
+
+## OnChainLab endpoint discovery
+
+- Confirmed the public JSON endpoint from the CDD page's download link: `https://onchainlab.net/data/series/cdd.json`. The page exposes a direct JSON link (web retrieval identifies the endpoint as JSON), so machine-readable access route is confirmed, although the payload could not be downloaded in this session through the available tools.
+- The page's dated observation and series metadata still end **2026-10-16** (6,236 rows, 2009-01-12 to 2026-10-16). Thus it is reproducible access but currently stale, not a freshness solution. The direct CSV route `/data/all_metrics.csv` also exists, but our retrieval tool rejected CSV content.
+- This is now a concrete public endpoint to test from the repository's CI or another environment with HTTP access, but it should not replace OBM until the actual file is downloaded, licensed/attributed appropriately, date gaps and parity measured, and early history assessed.
