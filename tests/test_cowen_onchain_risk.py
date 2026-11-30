@@ -180,27 +180,43 @@ class CowenOnchainRiskTests(unittest.TestCase):
                 "date_utc": date_text,
                 "cdd_btc_days": np.ones(len(dates)) * 1000,
             }).to_csv(target / "obm_cdd_btcxdays_daily.csv", index=False)
+            import json
+            algoros_points = [
+                [date.strftime("%Y-%m-%d"), 10000.0, 1000.0]
+                for date in dates[-35:]
+            ]
+            algoros_points.extend([
+                [(dates[-1] + pd.Timedelta(days=1)).strftime("%Y-%m-%d"), 10000.0, 1001.0],
+                [(dates[-1] + pd.Timedelta(days=2)).strftime("%Y-%m-%d"), 10000.0, 1002.0],
+            ])
+            (root / "algoroscdd.json").write_text(
+                json.dumps({"name": "cdd", "points": algoros_points}),
+                encoding="utf-8",
+            )
 
             raw = build_existing_raw_candidates(root)
-            self.assertAlmostEqual(raw["puell_multiple_explore21"].iloc[-1], 1.5)
-            self.assertAlmostEqual(raw["mvrv_explore21"].iloc[-1], 1.2)
-            self.assertAlmostEqual(raw["mvrv_z_score_explore21"].iloc[-1], 1.0)
-            self.assertAlmostEqual(raw["mvrv_coinmetrics_crosscheck"].iloc[-1], 1.21)
-            self.assertAlmostEqual(raw["coinmetrics_price_usd"].iloc[-1], 10001)
-            self.assertAlmostEqual(raw["transaction_fees_btc_candidate"].iloc[-1], 1.2)
-            self.assertAlmostEqual(raw["transaction_fees_usd_coinmetrics_close"].iloc[-1], 12001.2)
+            self.assertAlmostEqual(raw["puell_multiple_explore21"].loc[dates[-1]], 1.5)
+            self.assertAlmostEqual(raw["mvrv_explore21"].loc[dates[-1]], 1.2)
+            self.assertAlmostEqual(raw["mvrv_z_score_explore21"].loc[dates[-1]], 1.0)
+            self.assertAlmostEqual(
+                raw.loc[dates[-1] + pd.Timedelta(days=2), "cdd_btc_days"], 1002.0
+            )
+            self.assertAlmostEqual(raw["mvrv_coinmetrics_crosscheck"].loc[dates[-1]], 1.21)
+            self.assertAlmostEqual(raw["coinmetrics_price_usd"].loc[dates[-1]], 10001)
+            self.assertAlmostEqual(raw["transaction_fees_btc_candidate"].loc[dates[-1]], 1.2)
+            self.assertAlmostEqual(raw["transaction_fees_usd_coinmetrics_close"].loc[dates[-1]], 12001.2)
             expected_thermocap = expected_daily_revenue.sum()
             expected_mctc = (10001.0 * 19000000.0) / expected_thermocap
-            self.assertAlmostEqual(raw["thermocap_usd_candidate"].iloc[-1], expected_thermocap)
-            self.assertAlmostEqual(raw["mctc_ratio_candidate"].iloc[-1], expected_mctc)
-            self.assertAlmostEqual(raw["mctc_ratio_coinmetrics_crosscheck"].iloc[-1], expected_mctc)
-            self.assertAlmostEqual(raw["thermocap_reconstruction_diff_pct"].iloc[-1], 0.0, places=8)
-            self.assertEqual(raw["thermocap_fee_fallback_count"].iloc[-1], 1)
-            self.assertTrue(np.isfinite(raw["terminal_price_usd_candidate"].iloc[-1]))
-            self.assertTrue(np.isfinite(raw["price_to_terminal_price_candidate"].iloc[-1]))
+            self.assertAlmostEqual(raw["thermocap_usd_candidate"].loc[dates[-1]], expected_thermocap)
+            self.assertAlmostEqual(raw["mctc_ratio_candidate"].loc[dates[-1]], expected_mctc)
+            self.assertAlmostEqual(raw["mctc_ratio_coinmetrics_crosscheck"].loc[dates[-1]], expected_mctc)
+            self.assertAlmostEqual(raw["thermocap_reconstruction_diff_pct"].loc[dates[-1]], 0.0, places=8)
+            self.assertEqual(raw["thermocap_fee_fallback_count"].loc[dates[-1]], 1)
+            self.assertTrue(np.isfinite(raw["terminal_price_usd_candidate"].loc[dates[-1]]))
+            self.assertTrue(np.isfinite(raw["price_to_terminal_price_candidate"].loc[dates[-1]]))
             expected_age = (dates[-1] - pd.Timestamp("2009-01-03", tz="UTC")).days + 1
-            self.assertEqual(raw["terminal_market_age_days"].iloc[-1], expected_age)
-            self.assertEqual(raw.index.max(), dates[-1])
+            self.assertEqual(raw["terminal_market_age_days"].loc[dates[-1]], expected_age)
+            self.assertEqual(raw.index.max(), dates[-1] + pd.Timedelta(days=2))
 
 
     def test_public_fee_candidate_uses_coinmetrics_native_fees_without_aethereal(self):
