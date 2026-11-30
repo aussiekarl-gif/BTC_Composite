@@ -67,3 +67,12 @@ These values are provider cross-checks only; dates, entity filters, dust thresho
 ### Backtest data-quality note
 
 Explore21's point-in-time vintages/fingerprints are a useful pattern for future validation: freeze the data version used in each experiment and distinguish data available at the time from later revisions. The current CDD replacement blocker remains access to a fresh, full-history daily raw CDD series plus method-parity evidence.
+
+
+### API access detail checked after the addendum
+
+- **BGeometrics / bitcoin-data.com CDD API route:** `GET https://bitcoin-data.com/api/v1/cdd` (alternate documented base `https://api.bitcoin-data.com/v1/cdd`). The documentation says the token may be passed as a query parameter or Bearer header, supports date filters and pagination, and states the free tier's historical data is limited to the most recent four years; a subscription is required for full history. The free quota is 10 requests/hour and 15/day. Official docs: https://api.bitcoin-data.com/swagger-ui/index.html and https://bgeometrics.com/api/.
+- **Decision:** Do not replace OBM with this API. The free tier does not provide the full history needed to rebuild Terminal Price from its origin. No anonymous endpoint, no full-history free CSV, and no method-parity export were verified in this audit.
+- **Bitcoin by the Numbers:** The public CDD page advertises downloadable CSV and reports data through 25 Nov 2026, but the site blocks direct page retrieval in this environment (403). The exact CSV download URL and machine retrieval were not verified. Its documentation states on-chain data is sourced from bitcoin-data.com and rebuilt daily. Page: https://bitcoinbythenumbers.com/metrics/cdd/; source notes: https://bitcoinbythenumbers.com/learn/where-our-numbers-come-from/.
+
+These are access findings, not evidence of CDD metric parity or signal usefulness.
