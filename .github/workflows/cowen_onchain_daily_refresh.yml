@@ -187,7 +187,7 @@ jobs:
               "resolution": "1d",
           }
           Path("data/algoroscdd.metadata.json").write_text(
-              json.dumps(metadata, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
           )
           print(f"Accepted Algoros CDD through {payload['points'][-1][0]}")
           PY
