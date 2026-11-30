@@ -148,3 +148,36 @@ That is effectively exact numerical parity, not merely similar methodology. Bitc
 4. Do not spend further effort treating exact-parity datasets as independent confirmation. Require source-lineage evidence and full-history numerical comparison before promoting any candidate.
 
 No dataset, model, Research10, Production, dashboard, signal, or notification changes are made by this assessment.
+
+
+## OnChainLab correction-history and integrity review — 30 November 2026
+
+The OnChainLab public CDD page and its correction log were reviewed after prioritising it as the next raw-history candidate.
+
+### What the provider claims
+
+OnChainLab describes CDD as the sum of `value_btc × holding_days` across outputs spent each day. It says the history is computed from its own full-archive Bitcoin node, with UTXO creation and spend records joined and rolled into daily aggregates. The page advertises a free JSON series and a full daily CSV, and reports 6,236 CDD rows from 2009-01-12 through 2026-10-16. The current published CDD reading is 10,152,215.85 on 16 October 2026.
+
+### Material correction history — this is a validation risk, not a footnote
+
+OnChainLab's own anchored track-record/correction page discloses two significant CDD-related failures:
+
+1. **5 July 2026 correction:** historical creation heights had been quantized to 10,000-block floors, about 11% of spent outpoints were duplicated, and CDD had been computed as an unweighted sum of ages rather than value-weighted coin-days. The provider reports cumulative CDD falling from 2.52e11 to 5.77e10 after rebuilding the creation leg, deduplicating outpoints and re-aggregating.
+2. **26 September 2026 correction:** the daily pipeline had reintroduced the same families of defects after the July repair. The provider reports roughly 0.7% of spent outputs counted twice and daily CDD again written as an unweighted age sum from 3 July onward; it reports rebuilding the affected range and fixing the daily pipeline.
+
+These disclosures are unusually useful transparency, but they materially increase the burden of proof. A provider's own archive-node claim does not establish that its published series is correct, stable or independently reproducible. The corrections also mean that a simple whole-history parity result could mix different historical vintages unless the dataset version and correction boundaries are identified.
+
+### Cryptographic integrity is not metric correctness
+
+OnChainLab publishes a Merkle commitment for its daily dataset and OpenTimestamps-anchored signal records. Those mechanisms can help verify that a retrieved file matches a committed publication and that a signal record existed by a given time. They do not, by themselves, prove that the underlying UTXO reconstruction, spend deduplication, age weighting, or daily aggregation is correct.
+
+### Updated decision
+
+- Keep OnChainLab as a **high-priority independent-method candidate**, but downgrade it from "strongest outstanding benchmark" to **unvalidated candidate with material disclosed historical pipeline defects**.
+- Do not import its CDD into Research10, splice it onto OBM, or use it to extend cumulative VDD/Terminal Price.
+- Before numerical comparison, acquire the actual JSON and/or CSV bytes and preserve a checksum and retrieval timestamp. Confirm whether the downloaded snapshot includes both July and September corrections and whether any later revisions exist.
+- Validate schema, date continuity, duplicate dates, null/zero handling, units, partial-day status, and daily cutoff. Check the dataset commitment against the exact retrieved bytes if the provider documents a reproducible verifier.
+- Reconstruct independent spot checks from raw transactions for selected dates, including dates before/after both correction boundaries and high-CDD extremes. Check value weighting, creation height/time, duplicate outpoints, spend height/time, and cumulative CDD not exceeding cumulative coin-days created.
+- Only after those checks, compare the corrected common history with OBM and BitcoinVero, separating daily parity from source-lineage independence.
+
+No data, model, Research10, Production, dashboard, signal, or notification changes are made by this review.
