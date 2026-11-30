@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from engines.chart_interaction import apply_chart_crosshair
+
 from engines.shared.risk_ladder_chart import risk_history_hover_customdata
 
 try:
@@ -480,6 +482,7 @@ def _plot_risk_line(risk_line: pd.Series, price_line: Optional[pd.Series] = None
         xaxis_title="Year", hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
     )
+    apply_chart_crosshair(fig)
     st.plotly_chart(fig)
 
 

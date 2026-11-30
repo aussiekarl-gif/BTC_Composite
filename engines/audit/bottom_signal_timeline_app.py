@@ -9,6 +9,8 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
+from engines.chart_interaction import apply_chart_crosshair
+
 
 INDICATORS = [
     ("Risk Score (V5.8.2)", "risk_score"),
@@ -540,6 +542,7 @@ heat.update_layout(
     xaxis=dict(title=None, rangeslider=dict(visible=False)),
     yaxis=dict(autorange="reversed", title=None),
 )
+apply_chart_crosshair(heat)
 st.plotly_chart(heat, use_container_width=True)
 
 st.caption("Blue = historically cheap/value relative to information available at that time. Red = historically elevated/extreme. States use causal expanding percentiles, so future observations are not used to classify past weeks.")
@@ -589,6 +592,7 @@ if price_sources:
             pfig.add_vline(x=selected, line_dash="dash", line_width=1.5)
         pfig.update_yaxes(type="log", title="BTC Price (USD, log scale)")
         pfig.update_layout(height=390, margin=dict(l=10, r=10, t=30, b=10), title="BTC price with selected week")
+        apply_chart_crosshair(pfig)
         st.plotly_chart(pfig, use_container_width=True)
     with c2:
         st.subheader("Forward returns")
@@ -697,6 +701,7 @@ if timeline_detail_view == "Individual indicator histories":
                 yaxis=dict(title="Value", fixedrange=False),
                 hovermode="x unified",
             )
+            apply_chart_crosshair(indicator_fig)
             st.plotly_chart(
                 indicator_fig,
                 use_container_width=True,
