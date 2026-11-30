@@ -10,7 +10,7 @@ The repository's `data/cdd.csv` was manually downloaded by the project owner fro
 - CSV header: `date,Coin Days Destroyed`
 - Provider says data is fetched on a rotation and may trail the page build by a few days.
 - Provider definition: for each spent output, coin amount multiplied by days since last movement, summed by day.
-- The provider's source disclosure says on-chain metrics including CDD come from bitcoin-data.com; Bitcoin by the Numbers is therefore a publisher / distributor of this upstream series, not an independently reconstructed CDD source. This matters when selecting an independent third-party validation source.
+- The provider's source disclosure says on-chain metrics including CDD come from bitcoin-data.com; Bitcoin by the Numbers is therefore a publisher / distributor of this upstream series, not an independently reconstructed CDD source. BGeometrics' bitcoin-data.com API documentation identifies a dedicated `/v1/cdd` endpoint and says the free tier is limited to four years of history. This matters when selecting an independent third-party validation source.
 - The provider warns that CDD movements are not synonymous with selling and large custody / wallet movements can dominate individual days.
 
 ## Structural audit
@@ -47,7 +47,7 @@ Compared with `obm_cdd_btcxdays_daily` (OBM v0.1.0), overlapping from 2010-08-17
 - Ratio distribution: p10 0.98008; p90 1.00000; p1 0.73066; p99 1.00144.
 - Ratio extremes: 0.01478 to 2.13329.
 
-The very high correlation and median agreement are encouraging, but the tail discrepancies are material. Importantly, this is not an independent third-party confirmation of bitcoin-data.com: the publisher explicitly identifies bitcoin-data.com as its upstream source for on-chain metrics. Examples of large absolute differences include 2024-11-22, 2024-12-09, 2025-03-28, 2025-12-08, and 2025-12-10. These need targeted review before substituting or combining datasets.
+The very high correlation and median agreement are encouraging, but the tail discrepancies are material. Importantly, this is not an independent third-party confirmation of bitcoin-data.com: the publisher explicitly identifies bitcoin-data.com as its upstream source for on-chain metrics. Examples of large absolute differences (Bitcoin by the Numbers vs OBM, in BTC-days) include: 2024-11-22 6.73m vs 37.39m (ratio 0.180); 2024-12-09 9.69m vs 45.31m (0.214); 2025-03-28 2.79m vs 28.18m (0.099); 2025-12-08 6.07m vs 31.78m (0.191); and 2025-12-10 0.59m vs 30.73m (0.019). In contrast, the conspicuous 2024-05-28 peak agrees closely: 518.243m vs 518.269m (ratio 0.99995). These need targeted review before substituting or combining datasets.
 
 ## Research decision
 
