@@ -319,6 +319,21 @@ else:
     st.caption("All six component histories must overlap. No partial score is substituted.")
 
 st.caption("Experimental equal-weight six-of-six score; excludes mCTC and is not Cowen's proprietary indicator. Research only; backtesting and forward validation required.")
+
+# Visible freshness status for the latest complete score. This is deliberately
+# separate from the source-health expander and never substitutes newer partial data.
+if six_complete_now:
+    score_age_days = (datetime.now(timezone.utc).date() - six_latest_date.date()).days
+    freshness_text = f"Latest complete score: {six_latest_date:%Y-%m-%d} • {score_age_days} day(s) old"
+    if score_age_days <= 2:
+        st.success(f"🟢 {freshness_text} — FRESH")
+    elif score_age_days <= 5:
+        st.info(f"🟠 {freshness_text} — DELAYED")
+    else:
+        st.warning(f"🔴 {freshness_text} — STALE; do not treat as current")
+else:
+    st.warning("🔴 SIX-METRIC SCORE UNAVAILABLE — no complete common date; do not use a partial score.")
+
 # Explicitly report component availability at the latest common raw-data date.
 with st.expander("Six-input composite diagnostics", expanded=not six_complete_now):
     st.caption("Component data dates are reported individually. A score is only valid on a date when all six component risk values exist; no partial mean is used as a composite.")
