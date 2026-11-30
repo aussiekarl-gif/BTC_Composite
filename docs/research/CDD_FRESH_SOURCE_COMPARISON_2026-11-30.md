@@ -55,3 +55,10 @@ Find a fresh raw CDD observation source with machine-readable daily history, tra
 - Bitcoin by the Numbers reports data through 25 Nov 2026 and advertises a CSV; page retrieval returned 403, so exact CSV endpoint and contents remain unverified.
 
 **Conclusion:** no fresh candidate has yet passed direct machine-retrieval testing in this environment. This is an access-verification limitation, not evidence the files do not exist.
+
+## Additional public dataset check: OBM
+
+- Open Bitcoin Metrics (OBM) repository's raw CDD CSV is directly retrievable via GitHub raw.
+- The currently published CSV's last observation is **2026-11-24** (verified by reading the file tail), so it is machine-accessible and recent, but it does not advance freshness beyond the existing OBM baseline used by Research 10.
+- Dataset release is v0.1.0 and has no later release identified in this check. The metric is full-node/indexer-derived and includes a transparent script, metadata and limitations; retain as the reproducibility benchmark rather than treating it as a replacement or a newly fresh source.
+- This retrieval test confirms raw file accessibility, not an independent replication or parity validation.
