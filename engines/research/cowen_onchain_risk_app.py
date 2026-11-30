@@ -257,7 +257,7 @@ c1.metric("Six-metric inputs available", f"{active_available} / 6")
 c2.metric("Six-metric completeness", f"{active_available / 6:.0%}")
 c3.metric("Latest source date", latest_date.strftime("%d %b %Y") if latest_date is not None else "Unavailable")
 c4.metric("Composite score", "NOT CALCULATED")
-st.caption("Completeness is assessed on the common latest source date. Cards show each metric's own latest valid date. No missing values are carried forward.")
+st.caption("Completeness counts the six experimental composite inputs on the common latest source date. mCTC (miner cap / ThermoCap) is an extra candidate slider, not included in the six-input completeness count. Cards show each metric's own latest valid date. No missing values are carried forward.")
 with st.expander("Source freshness and acquisition health", expanded=False):
     st.caption("Freshness is based on retrieval timestamp (≤3 days) and latest observation date (≤2 days). This reports local snapshot metadata, not a live provider probe.")
     st.dataframe(onchain_source_health(), hide_index=True, use_container_width=True)
