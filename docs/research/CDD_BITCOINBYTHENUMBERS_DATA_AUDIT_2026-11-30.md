@@ -6,7 +6,7 @@ The repository's `data/cdd.csv` was manually downloaded by the project owner fro
 
 - https://bitcoinbythenumbers.com/metrics/cdd/
 - Dataset commit in BTC_Composite: `d06aec21badc80b26009480ed4c855495bb83e3b`
-- File SHA-256 (GitHub blob SHA, not a cryptographic SHA-256): `5548bb1876deafd07b1352c4346ec52023f0062d`
+- GitHub blob SHA-1: `5548bb1876deafd07b1352c4346ec52023f0062d`
 - CSV header: `date,Coin Days Destroyed`
 - Provider says data is fetched on a rotation and may trail the page build by a few days.
 - Provider definition: for each spent output, coin amount multiplied by days since last movement, summed by day.
