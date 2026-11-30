@@ -7,6 +7,7 @@ import math
 import pandas as pd
 import streamlit as st
 
+from engines.chart_interaction import apply_chart_crosshair
 from engines.research.cycle_trading_dashboard_model import (
     build_dashboard_market, historical_one_scenario,
     planned_buy_order,portfolio_snapshot,portfolio_buy_error_from_reported_low,
@@ -243,8 +244,9 @@ with elapsed_col:
 with chart_col:
     if halving_timeline:
         st.caption("Halving cycle timeline · confirmed 2024 and approximate future halvings through 2040 · shaded ±500-day review windows")
+        halving_progress_fig = apply_chart_crosshair(build_halving_progress_bar(halving_timeline, halving_schedule_2040))
         st.plotly_chart(
-            build_halving_progress_bar(halving_timeline, halving_schedule_2040),
+            halving_progress_fig,
             use_container_width=True,
             config={"displayModeBar": False},
             key="cycle_halving_timeline_bar",
@@ -1267,8 +1269,9 @@ if cycle_section == "Trading decision":
             "through the 500-day review window after the projected 2040 halving."
         )
         st.dataframe(schedule_table,hide_index=True,use_container_width=True)
+        halving_horizon_fig = apply_chart_crosshair(build_halving_horizon_chart(hist,halving_schedule))
         st.plotly_chart(
-            build_halving_horizon_chart(hist,halving_schedule),
+            halving_horizon_fig,
             use_container_width=True,
             config={"displayModeBar": True,"scrollZoom": True},
             key="cycle_long_range_halving_horizon",
