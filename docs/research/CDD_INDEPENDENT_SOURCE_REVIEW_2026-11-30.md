@@ -181,3 +181,40 @@ OnChainLab publishes a Merkle commitment for its daily dataset and OpenTimestamp
 - Only after those checks, compare the corrected common history with OBM and BitcoinVero, separating daily parity from source-lineage independence.
 
 No data, model, Research10, Production, dashboard, signal, or notification changes are made by this review.
+
+
+## OnChainLab download and verifier-scope follow-up — 30 November 2026
+
+### Public download endpoints confirmed
+
+The CDD metric page links directly to:
+- `/data/series/cdd.json` — standalone CDD series.
+- `/data/all_metrics.csv` — full daily metrics CSV.
+
+The CDD page advertises 6,236 rows from 2009-01-12 through 2026-10-16. The JSON endpoint is discoverable, but the available browser retrieval returned no readable payload; the CSV endpoint rejected the browser's CSV content-type handling. A direct runtime retrieval attempt was also blocked by unavailable DNS/network access. Therefore, no bytes, checksum, or exact current payload have yet been acquired. This is a retrieval limitation, not evidence that the files are absent.
+
+### Published verifier reviewed
+
+The provider's downloadable `verify_trust_suite.py` is a 102-line Python standard-library script. It verifies:
+1. the hash chain in `data/signal_log.jsonl`; and
+2. a Merkle root computed from rows in `data/all_metrics.csv`, compared with `data/dataset_integrity.json`.
+
+It also prints OpenTimestamps verification commands for signal-record proofs.
+
+Important limitation: this verifier checks file consistency against the provider's published commitment. It does **not** independently recompute CDD from raw Bitcoin transactions or validate UTXO creation/spend joins, value weighting, duplicate handling, day bucketing, or the correctness of the published CDD values. A matching Merkle root proves that the downloaded CSV matches the committed CSV, not that the metric is correct.
+
+The verifier's CSV normalization removes carriage returns and hashes each row; when used, preserve the exact downloaded file and record its SHA-256 separately as well as the verifier result.
+
+### Correction-log presentation inconsistency
+
+The dedicated `/corrections` page currently says “No corrections on record yet,” while the anchored track-record page contains detailed July 5 and September 26, 2026 correction entries for CDD and related metrics. These pages therefore present inconsistent correction status. For this review, the detailed dated disclosures on the anchored track-record page are retained as material evidence; the discrepancy itself should be resolved or explained by the provider before relying on a claimed clean correction history.
+
+### Acquisition decision
+
+The source remains **not acquired and not validated**. No numerical comparison can be responsibly run until the actual CDD JSON or CSV bytes are obtained. The next practical acquisition route is a user-supplied download of the JSON/CSV (or a later environment with working outbound retrieval), after which:
+- save original bytes and SHA-256;
+- run the provider verifier against the matching all-metrics CSV and integrity manifest;
+- separately test the CDD values against independent transaction-level spot reconstructions and the OBM baseline;
+- record retrieval date, dataset vintage, row count, date range, gaps and duplicate dates.
+
+No project data, Research10, Production, dashboard, signal, or notification changes are made by this follow-up.
