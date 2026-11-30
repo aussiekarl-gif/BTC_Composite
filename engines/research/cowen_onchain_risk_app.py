@@ -97,6 +97,37 @@ st.markdown(
 DATA_DIR = ROOT / "data"
 
 
+def load_published_research10_snapshot():
+    """Load the validated daily six-input score published by the refresh workflow."""
+    path = DATA_DIR / "research10_daily_snapshot.json"
+    try:
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+        if snapshot.get("schema_version") != 1 or snapshot.get("status") != "complete":
+            return None
+        score_date = pd.to_datetime(snapshot.get("score_date"), utc=True, errors="coerce")
+        score = float(snapshot.get("composite_risk"))
+        components = snapshot.get("component_risk")
+        required = ("puell_multiple", "mvrv", "mvrv_z_score", "transaction_fees", "terminal_price", "mctc")
+        if pd.isna(score_date) or not np.isfinite(score) or not 0.0 <= score <= 1.0:
+            return None
+        if not isinstance(components, dict) or any(name not in components for name in required):
+            return None
+        values = {name: float(components[name]) for name in required}
+        if any(not np.isfinite(value) or not 0.0 <= value <= 1.0 for value in values.values()):
+            return None
+        dates = snapshot.get("component_score_dates", {})
+        if any(dates.get(name) != score_date.date().isoformat() for name in required):
+            return None
+        if not np.isclose(score, np.mean(list(values.values())), rtol=0.0, atol=1e-10):
+            return None
+        return {"date": score_date, "score": score, "components": values}
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+PUBLISHED_RESEARCH10 = load_published_research10_snapshot()
+
+
 def onchain_source_health():
     """Read retrieval sidecars and report source freshness without altering metrics."""
     base = DATA_DIR / "research" / "cowen_onchain"
@@ -232,6 +263,17 @@ risk_frame = (
     else pd.DataFrame(index=raw.index)
 )
 
+# Merge the validated daily score into the displayed risk history. This ensures
+# the dashboard and scheduled snapshot share the same latest complete observation.
+# Only the six published component percentiles are added; no raw data is fabricated.
+if PUBLISHED_RESEARCH10 is not None:
+    published_date = PUBLISHED_RESEARCH10["date"]
+    for metric, value in PUBLISHED_RESEARCH10["components"].items():
+        if metric not in risk_frame.columns:
+            risk_frame[metric] = np.nan
+        risk_frame.loc[published_date, metric] = value
+    risk_frame = risk_frame.sort_index()
+
 latest_date = raw.index.max() if not raw.empty else None
 # Completeness is measured on one common as-of date. Each card separately displays
 # its own latest valid observation so a lagging provider does not hide its last value.
@@ -257,7 +299,12 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Six-metric inputs available", f"{active_available} / 6")
 c2.metric("Six-metric completeness", f"{active_available / 6:.0%}")
 c3.metric("Latest source date", latest_date.strftime("%d %b %Y") if latest_date is not None else "Unavailable")
-c4.metric("Composite score", "NOT CALCULATED")
+c4.metric(
+    "Published Research10 score",
+    f"{PUBLISHED_RESEARCH10['score']:.3f}" if PUBLISHED_RESEARCH10 else "UNAVAILABLE",
+    help=(f"Automated six-input score for {PUBLISHED_RESEARCH10['date']:%Y-%m-%d}"
+          if PUBLISHED_RESEARCH10 else "No valid daily snapshot is available."),
+)
 st.caption("Completeness counts the six experimental composite inputs on the common latest source date. mCTC (miner cap / ThermoCap) is an extra candidate slider, not included in the six-input completeness count. Cards show each metric's own latest valid date. No missing values are carried forward.")
 with st.expander("Source freshness and acquisition health", expanded=False):
     st.caption("Freshness is based on retrieval timestamp (≤3 days) and latest observation date (≤2 days). This reports local snapshot metadata, not a live provider probe.")
