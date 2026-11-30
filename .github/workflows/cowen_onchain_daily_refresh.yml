@@ -18,6 +18,7 @@ on:
       - "engines/research/coinmetrics_community.py"
       - "engines/research/aethereal_public_data.py"
       - "engines/research/obm_cdd_public_data.py"
+      - "engines/research/cowen_onchain_risk_app.py"
 
 permissions:
   contents: write
@@ -114,12 +115,89 @@ jobs:
             if [ "${attempt}" -lt 4 ]; then sleep $((attempt * 20)); fi
           done
           echo "Open Bitcoin Metrics failed after four attempts"; exit 1
+      - name: Fetch Algoros daily CDD extension (validated; keep last good on failure)
+        id: algoros
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          tmp_json="$(mktemp)"
+          trap 'rm -f "$tmp_json"' EXIT
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 15 --max-time 90 \
+            -H 'Accept: application/json' \
+            'https://algoros.ai/data/cdd.json' --output "$tmp_json"
+          python - "$tmp_json" <<'PY'
+          import json, math, sys
+          from datetime import date, datetime, timezone, timedelta
+          from pathlib import Path
+          import pandas as pd
+
+          candidate = Path(sys.argv[1])
+          baseline_path = Path("data/research/cowen_onchain/obm_cdd_btcxdays_daily.csv")
+          payload = json.loads(candidate.read_text(encoding="utf-8"))
+          if not isinstance(payload, dict) or payload.get("name") != "cdd":
+              raise SystemExit("Algoros response is not the documented CDD payload")
+          points = payload.get("points")
+          if not isinstance(points, list) or len(points) < 30:
+              raise SystemExit("Algoros response has fewer than 30 points")
+          parsed = []
+          for point in points:
+              if not isinstance(point, list) or len(point) != 3:
+                  raise SystemExit("Algoros point must contain [date, price, CDD]")
+              day = date.fromisoformat(str(point[0]))
+              price, cdd = float(point[1]), float(point[2])
+              if not math.isfinite(price) or price <= 0 or not math.isfinite(cdd) or cdd < 0:
+                  raise SystemExit(f"Invalid Algoros values on {day}")
+              parsed.append((day, price, cdd))
+          days = [row[0] for row in parsed]
+          if days != sorted(set(days)):
+              raise SystemExit("Algoros dates are duplicated or not strictly increasing")
+          if days[-1] > datetime.now(timezone.utc).date():
+              raise SystemExit("Algoros contains a future observation")
+          obm = pd.read_csv(baseline_path, parse_dates=["date_utc"])
+          obm["day"] = obm["date_utc"].dt.date
+          obm_map = dict(zip(obm["day"], obm["cdd_btc_days"]))
+          overlap = [(day, cdd) for day, _, cdd in parsed if day in obm_map]
+          if len(overlap) < 30:
+              raise SystemExit("Algoros has fewer than 30 overlapping OBM observations")
+          for day, cdd in overlap[-30:]:
+              if not math.isclose(float(obm_map[day]), cdd, rel_tol=1e-5, abs_tol=0.01):
+                  raise SystemExit(f"Algoros failed OBM overlap validation on {day}")
+          baseline_max = max(obm_map)
+          extension_days = [day for day, _, _ in parsed if day > baseline_max]
+          if extension_days:
+              expected = [baseline_max + timedelta(days=i) for i in range(1, (extension_days[-1]-baseline_max).days+1)]
+              if extension_days != expected:
+                  raise SystemExit("Algoros extension is not contiguous after OBM baseline")
+          print(f"Validated Algoros CDD: {len(parsed)} points; overlap={len(overlap)}; latest={days[-1]}; OBM through={baseline_max}")
+          PY
+          # Prepare both files first; publish the pair only after all steps succeed.
+          tmp_metadata="$(mktemp)"
+          python - "$tmp_json" "$tmp_metadata" <<'PY'
+          import json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          metadata = {
+              "source": "Algoros",
+              "source_url": "https://algoros.ai/data/cdd.json",
+              "attribution": "Source: algoros.ai",
+              "retrieved_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+              "last_date_utc": payload["points"][-1][0] + "T00:00:00Z",
+              "resolution": "1d",
+          }
+          Path(sys.argv[2]).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+          print(f"Prepared Algoros CDD through {payload['points'][-1][0]}")
+          PY
+          install -m 0644 "$tmp_json" data/algoroscdd.json
+          install -m 0644 "$tmp_metadata" data/algoroscdd.metadata.json
+          rm -f "$tmp_metadata"
       - name: Reject corrupted or regressed source snapshots before publication
         run: python -m engines.research.cowen_onchain_snapshot_guard --baseline /tmp/cowen_onchain_baseline --candidate data/research/cowen_onchain
       - name: Commit successful source updates (partial refresh allowed)
         run: |
           set -euo pipefail
-          git add data/research/cowen_onchain
+          git add data/research/cowen_onchain data/algoroscdd.json data/algoroscdd.metadata.json
           if git diff --cached --quiet; then
             echo "No valid source snapshot changes to commit."
             exit 0
@@ -152,6 +230,7 @@ jobs:
           COINMETRICS: ${{ steps.coinmetrics.outcome }}
           AETHEREAL: ${{ steps.aethereal.outcome }}
           OBM: ${{ steps.obm.outcome }}
+          ALGOROS: ${{ steps.algoros.outcome }}
         run: |
           {
             echo "## Cowen on-chain refresh health"
@@ -161,9 +240,14 @@ jobs:
             echo "| Coin Metrics | ${COINMETRICS:-not-run} |"
             echo "| Aethereal | ${AETHEREAL:-not-run} |"
             echo "| Open Bitcoin Metrics | ${OBM:-not-run} |"
+            echo "| Algoros CDD extension | ${ALGOROS:-not-run} |"
+            echo "Source attribution: Source: algoros.ai (personal research use)."
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "${EXPLORE21}" != "success" ] || [ "${COINMETRICS}" != "success" ] || [ "${AETHEREAL}" != "success" ] || [ "${OBM}" != "success" ]; then
             echo "One or more sources failed; any independently validated updates were published, and this run is marked failed for visibility."
             exit 1
           fi
-          echo "All four source fetches succeeded."
+          if [ "${ALGOROS}" != "success" ]; then
+            echo "Algoros extension unavailable or rejected; last known-good CDD retained and dashboard freshness will reflect the available cutoff."
+          fi
+          echo "All required source fetches succeeded; Algoros extension status is reported separately."

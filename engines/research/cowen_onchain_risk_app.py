@@ -107,6 +107,7 @@ def onchain_source_health():
         ("Coin Metrics", base / "coinmetrics_btc_daily_community.metadata.json"),
         ("Aethereal fees", base / "bitcoin_network_daily_aethereal.metadata.json"),
         ("Open Bitcoin Metrics CDD", base / "obm_cdd_btcxdays_daily.metadata.json"),
+        ("Algoros CDD extension", DATA_DIR / "algoroscdd.metadata.json"),
     ]
     now = datetime.now(timezone.utc)
     rows = []
