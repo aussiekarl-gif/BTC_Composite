@@ -40,6 +40,25 @@ OnChainLab appears to be an independent producer, but it cannot validate the mos
 
 The project-owner-supplied `data/cdd.csv` was downloaded from https://bitcoinbythenumbers.com/metrics/cdd/. The publisher's source disclosure identifies bitcoin-data.com as the upstream source for on-chain metrics, so this file is not independent of BGeometrics/bitcoin-data.com. It remains a separate candidate series, not a replacement for OBM. The prior audit records 5,941 overlapping observations, correlation 0.99759, median ratio 0.99485, and material tail discrepancies; see `CDD_BITCOINBYTHENUMBERS_DATA_AUDIT_2026-11-30.md`.
 
+
+## Cross-check of published extreme days (not a full-series comparison)
+
+The Algoros CDD page independently names three largest observations: 518.3m on 28 May 2024, 420.0m on 4 July 2025 and 397.5m on 4 December 2018. These rounded values agree with both repository series on those dates:
+
+| UTC date | Bitcoin by the Numbers CSV | OBM CSV | Algoros published value |
+|---|---:|---:|---:|
+| 2024-05-28 | 518,243,134.82 | 518,269,161.94 | 518.3m |
+| 2025-07-04 | 419,934,048.80 | 419,951,017.96 | 420.0m |
+| 2018-12-04 | 397,370,509.67 | 397,454,113.92 | 397.5m |
+
+Additional large historical dates published by Algoros also agree at the displayed precision: 12 November 2017 (186.3m) and 23 November 2022 (86.6m). The two local CSV series agree extremely closely on these selected event days.
+
+This is encouraging evidence that Algoros' independent node calculation captures the same major CDD events. It is not a numerical validation of its full daily history: the figures above are rounded values selected from the provider's explanatory text, not a downloaded raw dataset. Do not treat this small, event-selected sample as an independent correlation or parity test.
+
+## Important bucket-convention difference
+
+Algoros defines coin age from the timestamp of the output's creating block to the timestamp of its spending block. It waits for six confirmations before booking blocks and publishes completed days after the 00:00 UTC close. OBM documents UTC calendar-day aggregation. These conventions are conceptually compatible but can allocate marginal coin-days differently around block/day boundaries, and six-confirmation finality can affect the most recent completed observations. The raw-series comparison must document these differences rather than assume every daily residual is a source error.
+
 ## Decision and next steps
 
 1. Keep OBM as the documented baseline. Do not replace or splice it with the Bitcoin by the Numbers series.
