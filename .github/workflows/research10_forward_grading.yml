@@ -1,0 +1,107 @@
+name: Research10 Prospective Forward Grading
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'engines/research/research10_forward_grader.py'
+      - 'engines/research/btcmarkets_btc_aud_daily.py'
+      - 'tests/test_research10_forward_grader.py'
+      - 'tests/test_btcmarkets_btc_aud_daily.py'
+      - '.github/workflows/research10_forward_grading.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: research10-forward-grading
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Test grader and BTC Markets collector
+        run: |
+          python -m unittest discover -s tests -p 'test_research10_forward_grader.py' -v
+          python -m unittest discover -s tests -p 'test_btcmarkets_btc_aud_daily.py' -v
+
+  grade:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Fetch immutable prospective signal ledger
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/research/research10-forward-ledger
+          git show FETCH_HEAD:data/research10_forward/daily_observations.jsonl > artifacts_ledger.jsonl
+          test -s artifacts_ledger.jsonl
+      - name: Fetch complete BTC-AUD price coverage for prospective ledger
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/research10_forward_grading
+          START_DATE=$(python - <<'PY'
+          import json
+          from pathlib import Path
+          rows=[json.loads(line) for line in Path('artifacts_ledger.jsonl').read_text().splitlines() if line.strip()]
+          print(min(r['score_date'] for r in rows))
+          PY
+          )
+          END_DATE=$(date -u -d 'yesterday' +%F)
+          echo "Grading prices from $START_DATE through completed UTC date $END_DATE"
+          python -m engines.research.btcmarkets_btc_aud_daily \
+            --start "$START_DATE" --end "$END_DATE" \
+            --output artifacts/research10_forward_grading/btcmarkets_btc_aud_daily.csv
+      - name: Grade all available prospective outcomes
+        run: |
+          set -euo pipefail
+          python -m engines.research.research10_forward_grader \
+            --ledger artifacts_ledger.jsonl \
+            --prices artifacts/research10_forward_grading/btcmarkets_btc_aud_daily.csv \
+            --grades artifacts/research10_forward_grading/grades.json \
+            --summary artifacts/research10_forward_grading/summary.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          s=json.loads(Path('artifacts/research10_forward_grading/summary.json').read_text())
+          print('## Research10 Prospective Forward Grading — RESEARCH ONLY')
+          print('')
+          print(f"- Recorded signal dates: {s['ledger_observations']}")
+          print(f"- BTC/AUD prices through: {s['price_data_last_date']}")
+          print('- Outcomes only reported with complete coverage; no interpolation.')
+          print('')
+          for h, item in s['horizons'].items():
+              print(f"### {h}: {item['n_complete']} complete outcomes")
+              print('Risk bucket | N | Median return | Median max drawdown | Median run-up')
+              print('|---|---:|---:|---:|---:|')
+              for b in item['risk_buckets']:
+                  def pct(x):
+                      return '—' if x is None else f'{x:.1%}'
+                  print(f"| {b['risk_bucket']} | {b['n']} | {pct(b['median_forward_return'])} | {pct(b['median_max_drawdown'])} | {pct(b['median_max_runup'])} |")
+              print('')
+          print('No signal thresholds optimized. No Production changes or trades.')
+          PY
+      - name: Upload grading inputs and outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: research10-forward-grading
+          path: |
+            artifacts_ledger.jsonl
+            artifacts/research10_forward_grading/
+          if-no-files-found: error
+          retention-days: 90
