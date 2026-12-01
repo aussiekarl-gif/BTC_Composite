@@ -56,10 +56,13 @@ def fetch_candles(start: date, end: date, get: Callable[..., Any] = requests.get
     if not collected:
         raise ValueError("BTC Markets returned no candles for requested date range")
     ordered = [collected[d] for d in sorted(collected)]
-    # Coverage gaps are explicit diagnostics; don't interpolate or silently fill.
-    for left, right in zip(ordered, ordered[1:]):
-        if date.fromisoformat(right["date"]) - date.fromisoformat(left["date"]) != timedelta(days=1):
-            raise ValueError(f"Daily candle gap between {left['date']} and {right['date']}")
+    # Exact requested calendar coverage is required; no interpolation or silently missing edges.
+    expected_dates = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    observed_dates = [date.fromisoformat(row["date"]) for row in ordered]
+    if observed_dates != expected_dates:
+        missing = sorted(set(expected_dates) - set(observed_dates))
+        unexpected = sorted(set(observed_dates) - set(expected_dates))
+        raise ValueError(f"Daily candle coverage mismatch; missing={missing[:5]}, unexpected={unexpected[:5]}")
     return ordered
 
 
@@ -89,14 +92,15 @@ def write_output(rows: list[dict[str, Any]], output: Path, start: date, end: dat
         "limitations": ["Exchange-specific price, not a multi-exchange index",
                        "Historical provider vintage is not guaranteed immutable; preserve captured files and hashes"],
     }
-    output.with_suffix(".metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    output.with_suffix(".metadata.json").write_text(json.dumps(meta, indent=2) + "\\n", encoding="utf-8")
     return meta
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=date.fromisoformat, default=date(2017, 1, 1))
-    parser.add_argument("--end", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
+    # Daily close is only final after the UTC day is complete; exclude today's partial candle.
+    parser.add_argument("--end", type=date.fromisoformat, default=datetime.now(timezone.utc).date() - timedelta(days=1))
     parser.add_argument("--output", type=Path, default=Path("artifacts/btcmarkets_btc_aud_daily.csv"))
     args = parser.parse_args()
     rows = fetch_candles(args.start, args.end)
