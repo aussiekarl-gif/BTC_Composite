@@ -112,7 +112,7 @@ jobs:
       - name: Fetch Open Bitcoin Metrics daily CDD history
         run: python -m engines.research.obm_cdd_public_data --output artifacts/obm_cdd_btcxdays_daily.csv
       - name: Smoke-test BTC Markets BTC-AUD daily candles (candidate source)
-        run: python -m engines.research.btcmarkets_btc_aud_daily --start $(date -u -d '14 days ago' +%F) --end $(date -u +%F) --output artifacts/btcmarkets_btc_aud_daily.csv
+        run: python -m engines.research.btcmarkets_btc_aud_daily --start $(date -u -d '14 days ago' +%F) --end $(date -u -d 'yesterday' +%F) --output artifacts/btcmarkets_btc_aud_daily.csv
       - name: Summarise latest raw observations and source coverage
         run: |
           python - <<'PY'
