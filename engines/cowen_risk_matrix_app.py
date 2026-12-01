@@ -481,7 +481,7 @@ def _plot_risk_line(risk_line: pd.Series, price_line: Optional[pd.Series] = None
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
     )
     apply_chart_crosshair(fig)
-    st.plotly_chart(fig)
+    st.plotly_chart(fig, config={"scrollZoom": True})
 
 
 def main() -> None:

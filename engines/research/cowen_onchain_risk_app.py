@@ -701,7 +701,7 @@ elif chart_view == "Risk components (small multiples)":
             )
             mini.update_yaxes(range=[0, 1], tickformat=".0%")
             apply_chart_crosshair(mini)
-            st.plotly_chart(mini, use_container_width=True, config={"displaylogo": False})
+            st.plotly_chart(mini, use_container_width=True, config={"displaylogo": False, "scrollZoom": True})
 
 ma_days = {"7D": 7, "30D": 30, "90D": 90, "365D": 365}.get(moving_average)
 if ma_days and price_series is not None:
@@ -773,7 +773,7 @@ fig.update_yaxes(
 if chart_type == "Colour-Coded":
     fig.update_traces(selector=dict(name="BTC Price"), line=dict(color="#168bd2", width=2.5))
 apply_chart_crosshair(fig)
-st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False, "scrollZoom": True})
 
 if price_series is None:
     st.info("BTC price history is not present in the currently loaded source snapshot.")
