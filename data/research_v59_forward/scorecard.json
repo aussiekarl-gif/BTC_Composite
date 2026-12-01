@@ -2,7 +2,7 @@
   "capped_comparator_policy_version": "v59_current_ladder_5pct_weekly_cap_v1",
   "capped_comparator_weekly_purchase_cap_aud": 25500.0,
   "first_actual_capture": "2026-11-12T11:19:52.234443+00:00",
-  "last_signal_day": "2026-11-27",
+  "last_signal_day": "2026-11-30",
   "legacy_realized_rows_not_scored": 3,
   "matured_paper_BTC_AUD_returns": {
     "28d": {
@@ -41,35 +41,35 @@
     "7d": {
       "btc_aud_excess_over_5pct_cash_on_signals_pct": {
         "below_200wma": {
-          "count": 5,
-          "mean_pct": -3.821397646600679
+          "count": 6,
+          "mean_pct": -3.486088704566102
         },
         "below_to_plus10": {
-          "count": 8,
-          "mean_pct": -7.102987733622925
+          "count": 9,
+          "mean_pct": -6.514827318152957
         },
         "piecewise_tail_3x_mid": {
-          "count": 3,
-          "mean_pct": -3.276539567450694
+          "count": 4,
+          "mean_pct": -2.9097906741863246
         },
         "realized110_and_risk050": {
           "count": 0,
           "mean_pct": null
         },
         "risk_1x": {
-          "count": 8,
-          "mean_pct": -7.102987733622925
+          "count": 9,
+          "mean_pct": -6.514827318152957
         },
         "risk_3x": {
-          "count": 8,
-          "mean_pct": -7.102987733622925
+          "count": 9,
+          "mean_pct": -6.514827318152957
         },
         "risk_3x_risk_le_020": {
-          "count": 8,
-          "mean_pct": -7.102987733622925
+          "count": 9,
+          "mean_pct": -6.514827318152957
         }
       },
-      "observed_exact_horizon_pairs": 8
+      "observed_exact_horizon_pairs": 9
     },
     "84d": {
       "btc_aud_excess_over_5pct_cash_on_signals_pct": {
@@ -108,8 +108,8 @@
   "new_day_appended": true,
   "no_live_recommendations_orders_notifications": true,
   "not_asx_ibit_execution_or_personal_portfolio": true,
-  "observations": 16,
-  "piecewise_tail_shadow_eligible_observations": 10,
+  "observations": 17,
+  "piecewise_tail_shadow_eligible_observations": 11,
   "prospective_shadow": {
     "broker_fills_verified": false,
     "first_paper_monday": "2026-11-16",
@@ -308,7 +308,7 @@
   },
   "purchase_limit_policy": "No fixed weekly cap; limited by available cash and remaining deployment runway.",
   "realized_current_signal_is_tradeable": false,
-  "realized_gate_eligible_observations": 9,
+  "realized_gate_eligible_observations": 10,
   "realized_gate_method_version": "explore21_same_day_close_v2",
   "realized_observation_status": "VALID_DATED_RESEARCH_REFERENCE",
   "realized_reference_is_research_only": true,
@@ -319,6 +319,6 @@
     "risk_3x": "Legacy key name; uses the full current 10x/5x/3x/2x/1.5x/1x/0x risk ladder, not a fixed 3x multiplier.",
     "risk_3x_risk_le_020": "Legacy key name; same current risk ladder, enabled only when the captured raw risk is <=0.20."
   },
-  "uncaptured_calendar_days_between_first_last": 1,
+  "uncaptured_calendar_days_between_first_last": 3,
   "weekly_purchase_cap_aud": null
 }
