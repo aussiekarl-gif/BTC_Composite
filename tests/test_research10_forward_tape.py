@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-import pytest
+import unittest
 
 from engines.research.research10_forward_tape import (
     append_once, canonical_signal, make_observation,
@@ -28,60 +28,54 @@ def captured(s=None):
     return make_observation(s or snap(), datetime(2026, 12, 1, 4, tzinfo=timezone.utc), "testsha")
 
 
-def test_complete_six_component_signal_is_canonicalized():
-    assert canonical_signal(snap())["composite_risk"] == pytest.approx(0.2)
+class ForwardTapeTests(unittest.TestCase):
+    def test_complete_six_component_signal_is_canonicalized(self):
+        self.assertAlmostEqual(canonical_signal(snap())["composite_risk"], 0.2)
 
+    def test_incomplete_score_fails_closed(self):
+        s = snap()
+        s["status"] = "incomplete"
+        with self.assertRaises(ValueError):
+            canonical_signal(s)
 
-def test_incomplete_score_fails_closed():
-    s = snap()
-    s["status"] = "incomplete"
-    with pytest.raises(ValueError):
-        canonical_signal(s)
+    def test_wrong_component_date_fails_closed(self):
+        s = snap()
+        s["component_score_dates"]["mvrv"] = "2026-11-29"
+        with self.assertRaises(ValueError):
+            canonical_signal(s)
 
+    def test_composite_must_equal_component_mean(self):
+        s = snap()
+        s["composite_risk"] = 0.22
+        with self.assertRaises(ValueError):
+            canonical_signal(s)
 
-def test_wrong_component_date_fails_closed():
-    s = snap()
-    s["component_score_dates"]["mvrv"] = "2026-11-29"
-    with pytest.raises(ValueError):
-        canonical_signal(s)
+    def test_stale_snapshot_fails_closed(self):
+        s = snap()
+        s["generated_at_utc"] = "2026-11-29T00:00:00Z"
+        with self.assertRaises(ValueError):
+            make_observation(s, datetime(2026, 12, 1, 4, tzinfo=timezone.utc))
 
+    def test_append_idempotent_for_same_signal_date(self):
+        first = captured()
+        ledger, added = append_once([], first)
+        self.assertTrue(added)
+        same_day, added_again = append_once(ledger, captured())
+        self.assertFalse(added_again)
+        self.assertEqual(same_day, ledger)
 
-def test_composite_must_equal_component_mean():
-    s = snap()
-    s["composite_risk"] = 0.22
-    with pytest.raises(ValueError):
-        canonical_signal(s)
+    def test_revision_for_recorded_day_is_rejected(self):
+        first = captured()
+        ledger, _ = append_once([], first)
+        revised = snap(score=0.21)
+        revised["component_risk"] = {k: 0.21 for k in COMPONENTS}
+        changed = captured(revised)
+        with self.assertRaisesRegex(ValueError, "revision"):
+            append_once(ledger, changed)
 
-
-def test_stale_snapshot_fails_closed():
-    s = snap()
-    s["generated_at_utc"] = "2026-11-29T00:00:00Z"
-    with pytest.raises(ValueError):
-        make_observation(s, datetime(2026, 12, 1, 4, tzinfo=timezone.utc))
-
-
-def test_append_idempotent_for_same_signal_date():
-    first = captured()
-    ledger, added = append_once([], first)
-    assert added
-    same_day, added_again = append_once(ledger, captured())
-    assert not added_again
-    assert same_day == ledger
-
-
-def test_revision_for_recorded_day_is_rejected():
-    first = captured()
-    ledger, _ = append_once([], first)
-    revised = snap(score=0.21)
-    revised["component_risk"] = {k: 0.21 for k in COMPONENTS}
-    changed = captured(revised)
-    with pytest.raises(ValueError, match="revision"):
-        append_once(ledger, changed)
-
-
-def test_ledger_rejects_backdated_append():
-    later = captured(snap("2026-12-01"))
-    earlier = captured(snap("2026-11-30"))
-    ledger, _ = append_once([], later)
-    with pytest.raises(ValueError):
-        append_once(ledger, earlier)
+    def test_ledger_rejects_backdated_append(self):
+        later = captured(snap("2026-12-01"))
+        earlier = captured(snap("2026-11-30"))
+        ledger, _ = append_once([], later)
+        with self.assertRaises(ValueError):
+            append_once(ledger, earlier)
