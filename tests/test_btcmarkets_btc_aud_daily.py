@@ -20,13 +20,20 @@ class BTCMarketsDailyTests(unittest.TestCase):
         self.assertEqual(mock_get.call_count, 1)
         self.assertEqual(mock_get.call_args.kwargs["params"]["timeWindow"], "1d")
 
-    def test_gap_fails_loudly(self):
+    def test_missing_middle_day_rejected(self):
         mock_get = Mock(return_value=FakeResponse([
             ["2026-01-01T00:00:00Z", "1", "2", "1", "1.5", "1"],
             ["2026-01-03T00:00:00Z", "1", "2", "1", "1.5", "1"],
         ]))
-        with self.assertRaisesRegex(ValueError, "gap"):
+        with self.assertRaisesRegex(ValueError, "coverage mismatch"):
             fetch_candles(date(2026,1,1), date(2026,1,3), get=mock_get)
+
+    def test_missing_requested_boundary_rejected(self):
+        mock_get = Mock(return_value=FakeResponse([
+            ["2026-01-02T00:00:00Z", "1", "2", "1", "1.5", "1"],
+        ]))
+        with self.assertRaisesRegex(ValueError, "coverage mismatch"):
+            fetch_candles(date(2026,1,1), date(2026,1,2), get=mock_get)
 
     def test_empty_response_rejected(self):
         with self.assertRaisesRegex(ValueError, "no candles"):
