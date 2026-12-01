@@ -92,7 +92,7 @@ def write_output(rows: list[dict[str, Any]], output: Path, start: date, end: dat
         "limitations": ["Exchange-specific price, not a multi-exchange index",
                        "Historical provider vintage is not guaranteed immutable; preserve captured files and hashes"],
     }
-    output.with_suffix(".metadata.json").write_text(json.dumps(meta, indent=2) + "\\n", encoding="utf-8")
+    output.with_suffix(".metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta
 
 
