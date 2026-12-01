@@ -1,0 +1,102 @@
+name: Research10 Daily Prospective Forward Evidence
+
+on:
+  schedule:
+    # After the on-chain daily refresh and Research10 snapshot have normally completed.
+    - cron: '30 5 * * *'
+    # Fallback for delayed/failed schedule launch; date-based append is idempotent.
+    - cron: '50 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'engines/research/research10_forward_tape.py'
+      - 'tests/test_research10_forward_tape.py'
+      - '.github/workflows/research10_forward_validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research10-prospective-tape
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_research10_forward_tape.py
+
+  capture:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - name: Read immutable research tape branch
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/research/research10-forward-ledger
+          mkdir -p /tmp/r10_forward
+          git show FETCH_HEAD:data/research10_forward/daily_observations.jsonl > /tmp/r10_forward/old.jsonl
+      - name: Capture fresh Research10 snapshot once per score date
+        env:
+          CODE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -m engines.research.research10_forward_tape \
+            --old /tmp/r10_forward/old.jsonl \
+            --new /tmp/r10_forward/new.jsonl \
+            --scorecard /tmp/r10_forward/scorecard.json \
+            --code-sha "$CODE_SHA"
+      - name: Keep daily evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research10-forward-evidence
+          path: /tmp/r10_forward/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Append immutable evidence on research-only branch
+        run: |
+          set -euo pipefail
+          if [[ "$(jq -r .new_day_appended /tmp/r10_forward/scorecard.json)" != "true" ]]; then
+            echo "No new score date or already captured; immutable tape unchanged."
+            exit 0
+          fi
+          git fetch --no-tags origin refs/heads/research/research10-forward-ledger
+          git checkout --detach FETCH_HEAD
+          mkdir -p data/research10_forward
+          git show HEAD:data/research10_forward/daily_observations.jsonl | cmp - /tmp/r10_forward/old.jsonl
+          cp /tmp/r10_forward/new.jsonl data/research10_forward/daily_observations.jsonl
+          cp /tmp/r10_forward/scorecard.json data/research10_forward/scorecard.json
+          git config user.name 'research10-forward-bot'
+          git config user.email 'research10-forward-bot@users.noreply.github.com'
+          git add -- data/research10_forward/daily_observations.jsonl data/research10_forward/scorecard.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'RESEARCH ONLY: capture Research10 daily prospective score [skip ci]'
+          git push origin HEAD:refs/heads/research/research10-forward-ledger
+      - name: Publish clearly labelled summary
+        if: always()
+        run: |
+          {
+            echo '## Research10 prospective forward observations — RESEARCH ONLY'
+            echo ''
+            jq '{observations,last_score_date,new_day_appended,score_revision_protection,future_market_outcomes_recorded,no_orders_or_production_changes}' /tmp/r10_forward/scorecard.json | sed 's/^/    /'
+            echo ''
+            echo 'No future outcomes, trades, or executable prices are fabricated. Outcomes will be graded only after the required future dates occur.'
+          } >> "$GITHUB_STEP_SUMMARY"
