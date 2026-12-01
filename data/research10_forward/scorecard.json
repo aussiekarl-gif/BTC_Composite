@@ -1,0 +1,10 @@
+{
+  "status": "RESEARCH_ONLY_FORWARD_OBSERVATION",
+  "observations": 1,
+  "last_score_date": "2026-11-30",
+  "new_day_appended": true,
+  "current_capture_score_date": "2026-11-30",
+  "score_revision_protection": "ENABLED",
+  "future_market_outcomes_recorded": false,
+  "no_orders_or_production_changes": true
+}
