@@ -26,6 +26,8 @@ on:
       - "tests/test_v59_risk_visibility.py"
       - "tests/test_v59_risk_ui_acceptance.py"
       - ".github/workflows/validation_research_tuning.yml"
+      - ".github/workflows/cowen_onchain_daily_refresh.yml"
+      - ".github/workflows/research10_forward_validation.yml"
   workflow_dispatch:
 
 permissions:
