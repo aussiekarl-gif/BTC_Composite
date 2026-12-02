@@ -7,6 +7,12 @@ on:
     # Fallback for delayed/failed schedule launch; date-based append is idempotent.
     - cron: '50 5 * * *'
   workflow_dispatch:
+  # GITHUB_TOKEN commits do not trigger push-based workflows. Listen for the
+  # source refresh workflow completion so capture runs after its data commit.
+  workflow_run:
+    workflows: ["Cowen on-chain daily source refresh"]
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -33,7 +39,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_research10_forward_tape.py' -v
 
   capture:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -55,7 +61,7 @@ jobs:
           git show FETCH_HEAD:data/research10_forward/daily_observations.jsonl > /tmp/r10_forward/old.jsonl
       - name: Capture fresh Research10 snapshot once per score date
         env:
-          CODE_SHA: ${{ github.sha }}
+          CODE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           python -m engines.research.research10_forward_tape \
