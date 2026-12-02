@@ -48,8 +48,8 @@ jobs:
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
       - name: Validate Research10 refresh workflow syntax and expressions
         run: |
-          "$(go env GOPATH)/bin/actionlint" \\
-            .github/workflows/cowen_onchain_daily_refresh.yml \\
+          "$(go env GOPATH)/bin/actionlint" \
+            .github/workflows/cowen_onchain_daily_refresh.yml \
             .github/workflows/research10_forward_validation.yml
 
   validate:
