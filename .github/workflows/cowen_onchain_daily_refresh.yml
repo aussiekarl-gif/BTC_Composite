@@ -255,3 +255,26 @@ jobs:
             echo "Algoros extension unavailable or rejected; last known-good CDD retained and dashboard freshness will reflect the available cutoff."
           fi
           echo "All required source fetches succeeded; Algoros extension status is reported separately."
+          python - <<'PY'
+          import json
+          from datetime import date, datetime, timezone
+          from pathlib import Path
+
+          snapshot = json.loads(Path("data/research10_daily_snapshot.json").read_text(encoding="utf-8"))
+          score_text = snapshot.get("score_date")
+          if snapshot.get("status") != "complete" or not score_text:
+              raise SystemExit("Research10 snapshot is incomplete or has no score date; refresh is not healthy.")
+          score_date = date.fromisoformat(score_text)
+          today = datetime.now(timezone.utc).date()
+          lag_days = (today - score_date).days
+          latest_raw = snapshot.get("latest_raw_source_date")
+          latest_cdd = snapshot.get("latest_cdd_date")
+          print(f"Research10 freshness: score_date={score_date}; UTC_today={today}; lag_days={lag_days}; latest_raw={latest_raw}; latest_cdd={latest_cdd}")
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(f"| Research10 complete score | {score_date} | {lag_days} day(s) behind UTC date |\\n")
+              summary.write(f"| Latest raw source / CDD | {latest_raw} / {latest_cdd} |\\n")
+          if lag_days < 0:
+              raise SystemExit("Research10 score date is in the future; reject freshness.")
+          if lag_days > 1:
+              raise SystemExit(f"STALE Research10 score: {lag_days} days behind UTC date (maximum allowed: 1).")
+          PY
