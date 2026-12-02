@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'engines/research/research10_forward_tape.py'
+      - 'data/research10_daily_snapshot.json'
       - 'tests/test_research10_forward_tape.py'
       - '.github/workflows/research10_forward_validation.yml'
 
