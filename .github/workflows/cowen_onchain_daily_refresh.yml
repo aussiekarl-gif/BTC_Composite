@@ -271,8 +271,8 @@ jobs:
           latest_cdd = snapshot.get("latest_cdd_date")
           print(f"Research10 freshness: score_date={score_date}; UTC_today={today}; lag_days={lag_days}; latest_raw={latest_raw}; latest_cdd={latest_cdd}")
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write(f"| Research10 complete score | {score_date} | {lag_days} day(s) behind UTC date |\\n")
-              summary.write(f"| Latest raw source / CDD | {latest_raw} / {latest_cdd} |\\n")
+              summary.write(f"| Research10 complete score | {score_date} | {lag_days} day(s) behind UTC date |\n")
+              summary.write(f"| Latest raw source / CDD | {latest_raw} / {latest_cdd} |\n")
           if lag_days < 0:
               raise SystemExit("Research10 score date is in the future; reject freshness.")
           if lag_days > 1:
