@@ -62,6 +62,31 @@ jobs:
             --new /tmp/r10_forward/new.jsonl \
             --scorecard /tmp/r10_forward/scorecard.json \
             --code-sha "$CODE_SHA"
+      - name: Reject stale or incomplete Research10 score
+        if: always()
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from datetime import date, datetime, timezone
+          from pathlib import Path
+
+          path = Path("/tmp/r10_forward/scorecard.json")
+          if not path.exists():
+              raise SystemExit("Research10 scorecard missing; cannot verify freshness.")
+          scorecard = json.loads(path.read_text(encoding="utf-8"))
+          score_text = scorecard.get("current_capture_score_date") or scorecard.get("last_score_date")
+          if not score_text:
+              raise SystemExit("Research10 capture has no complete score date.")
+          score_date = date.fromisoformat(score_text)
+          today = datetime.now(timezone.utc).date()
+          lag_days = (today - score_date).days
+          print(f"Research10 capture freshness: score_date={score_date}; UTC_today={today}; lag_days={lag_days}")
+          if lag_days < 0:
+              raise SystemExit("Research10 score date is in the future; reject capture.")
+          if lag_days > 1:
+              raise SystemExit(f"STALE Research10 score: {lag_days} days behind UTC date (maximum allowed: 1).")
+          PY
       - name: Keep daily evidence artifact
         if: always()
         uses: actions/upload-artifact@v4
