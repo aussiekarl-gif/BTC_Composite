@@ -6,9 +6,11 @@ BTC/USD is a historical display reference only; it is never a trade fill.
 """
 from __future__ import annotations
 import datetime as dt
+import json
+import urllib.error
+import urllib.request
 import numpy as np
 import pandas as pd
-import requests
 
 
 def parse_portfolio_date(value):
@@ -71,14 +73,13 @@ def fetch_live_btc_usd_quote(*, timeout=12, now=None):
         captured_at = captured_at.replace(tzinfo=dt.timezone.utc)
     captured_at = captured_at.astimezone(dt.timezone.utc)
     try:
-        response = requests.get(
-            "https://api.coingecko.com/api/v3/simple/price",
-            params={"ids": "bitcoin", "vs_currencies": "usd"},
+        url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+        request = urllib.request.Request(
+            url,
             headers={"User-Agent": "BTC-Composite-portfolio-reference"},
-            timeout=timeout,
         )
-        response.raise_for_status()
-        payload = response.json()
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
         price = float(payload.get("bitcoin", {}).get("usd", np.nan))
         if not np.isfinite(price) or price <= 0:
             return None
@@ -87,7 +88,7 @@ def fetch_live_btc_usd_quote(*, timeout=12, now=None):
             "captured_at_utc": captured_at.isoformat(),
             "provider": "CoinGecko spot API",
         }
-    except (requests.RequestException, ValueError, TypeError, AttributeError):
+    except (urllib.error.URLError, TimeoutError, ValueError, TypeError, AttributeError):
         return None
 
 
