@@ -8,11 +8,11 @@
   "frequency": "daily UTC",
   "license": "CC BY 4.0",
   "attribution": "Llanos, D. R., Open Bitcoin Metrics, metric obm_cdd_btcxdays_daily, https://arxiv.org/abs/2607.03124",
-  "retrieved_at_utc": "2026-12-02T23:01:08.117172+00:00",
+  "retrieved_at_utc": "2026-12-03T22:08:14.968383+00:00",
   "first_date_utc": "2009-01-03",
-  "last_date_utc": "2026-11-27",
-  "observations": 6538,
+  "last_date_utc": "2026-11-28",
+  "observations": 6539,
   "missing_values": 0,
-  "sha256_csv": "7697b9777e2fd0d546ad97d21325d52aadc4812c932b074f727b54d1d6ccfa63",
+  "sha256_csv": "0281c76115dfff105192b2722c1f5d61337ac8288ecc0a728374eccdb615df95",
   "method_note": "Spent-output value in BTC multiplied by age in days, summed over outputs spent on each UTC calendar day. The source's zero values are valid zero-flow observations."
 }
