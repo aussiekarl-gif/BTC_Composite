@@ -127,11 +127,16 @@ def render_purchase_editor(st, portfolio_df, portfolio_cols):
             {"Date":"01/09/26","Asset":"ASX:IBIT","AUD Spent":2087.0,"Brokerage / Fee AUD":3.0,"Units / BTC Received":100.0,"BTC AUD Price":0.0},
             {"Date":"02/09/26","Asset":"ASX:IBIT","AUD Spent":2050.0,"Brokerage / Fee AUD":3.0,"Units / BTC Received":100.0,"BTC AUD Price":0.0},
         ])
+        for col in portfolio_cols:
+            if col not in portfolio_df.columns:
+                portfolio_df[col] = np.nan if col == "BTC Price (USD)" else ""
         st.session_state["portfolio_live_rows"] = portfolio_df.to_dict(orient="records")
 
     editor_df = portfolio_df.copy()
     if "BTC Price (USD)" not in editor_df.columns:
         editor_df["BTC Price (USD)"] = np.nan
+    if "BTC USD Quote Time UTC" not in editor_df.columns:
+        editor_df["BTC USD Quote Time UTC"] = ""
     with st.form("portfolio_edit_form", clear_on_submit=False):
         starting_capital = st.number_input(
             "Starting Deployment Capital (AUD)", min_value=0.0,
