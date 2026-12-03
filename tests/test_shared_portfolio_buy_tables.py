@@ -25,7 +25,9 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
             source = (ROOT / relative).read_text(encoding="utf-8")
             self.assertIn("render_purchase_editor(", source)
             self.assertIn("render_calculated_transactions(", source)
-            self.assertIn("add_btc_usd_reference(", source)
+            self.assertIn("fetch_live_btc_usd_quote(", source)
+            self.assertIn("apply_live_btc_usd_quote(", source)
+            self.assertNotIn("add_btc_usd_reference(", source)
             self.assertNotIn('st.subheader("Purchases")', source)
             self.assertNotIn('st.subheader("Calculated Transactions")', source)
 
