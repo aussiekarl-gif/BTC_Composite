@@ -101,7 +101,14 @@ def apply_live_btc_usd_quote(portfolio_df, quote):
         price = np.nan
     if not np.isfinite(price) or price <= 0:
         price = np.nan
-    display["BTC Price (USD)"] = price
+    if np.isfinite(price) and price > 0:
+        display["BTC Price (USD)"] = price
+        display["BTC USD Quote Time UTC"] = str(quote.get("captured_at_utc", ""))
+    else:
+        if "BTC Price (USD)" not in display.columns:
+            display["BTC Price (USD)"] = np.nan
+        if "BTC USD Quote Time UTC" not in display.columns:
+            display["BTC USD Quote Time UTC"] = ""
     return display
 
 def render_purchase_editor(st, portfolio_df, portfolio_cols):
@@ -141,10 +148,13 @@ def render_purchase_editor(st, portfolio_df, portfolio_cols):
                 "Units / BTC Received": st.column_config.NumberColumn("Units / BTC Received", min_value=0.0, format="%.8f"),
                 "BTC Price (USD)": st.column_config.NumberColumn(
                     "BTC Price (USD)", format="US$%.2f", disabled=True,
-                    help="Historical BTC/USD reference on or before the purchase date; not an executed trade price.",
+                    help="One live BTC/USD spot quote captured when Save Portfolio Changes was pressed; not an executed trade price.",
+                ),
+                "BTC USD Quote Time UTC": st.column_config.TextColumn(
+                    "BTC/USD Quote Time (UTC)", disabled=True,
                 ),
             },
-            column_order=["Date","Asset","AUD Spent","Brokerage / Fee AUD","Units / BTC Received","BTC Price (USD)"],
+            column_order=["Date","Asset","AUD Spent","Brokerage / Fee AUD","Units / BTC Received","BTC Price (USD)","BTC USD Quote Time UTC"],
             key="portfolio_editor_form",
         )
         submitted = st.form_submit_button("Save Portfolio Changes", type="primary", use_container_width=True)
