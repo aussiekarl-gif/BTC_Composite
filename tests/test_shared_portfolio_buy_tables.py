@@ -70,9 +70,19 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
         self.assertEqual(frame.columns.tolist(), ["Date", "AUD Spent"])
 
     def test_missing_live_quote_does_not_fall_back_to_historical_price(self):
-        frame = pd.DataFrame({"Date": ["16/11/26"], "BTC Price (USD)": [101000.0]})
+        frame = pd.DataFrame({"Date": ["16/11/26"]})
         result = apply_live_btc_usd_quote(frame, None)
         self.assertTrue(pd.isna(result.loc[0, "BTC Price (USD)"]))
+
+    def test_existing_saved_quote_is_preserved_without_a_new_capture(self):
+        frame = pd.DataFrame({
+            "Date": ["16/11/26"],
+            "BTC Price (USD)": [68432.15],
+            "BTC USD Quote Time UTC": ["2026-12-03T01:00:00+00:00"],
+        })
+        result = apply_live_btc_usd_quote(frame, None)
+        self.assertEqual(result.loc[0, "BTC Price (USD)"], 68432.15)
+        self.assertEqual(result.loc[0, "BTC USD Quote Time UTC"], "2026-12-03T01:00:00+00:00")
 
     def test_reference_lookup_does_not_mutate_authoritative_rows(self):
         frame = pd.DataFrame({"Date": ["16/11/26"], "AUD Spent": [1234.0]})
