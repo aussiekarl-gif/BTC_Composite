@@ -5,7 +5,7 @@
   "source_csv_url": "https://dataset.aethereal.top/files/bitcoin-network-daily.csv",
   "license": "Free for research and education; not a blanket commercial redistribution licence",
   "attribution": "Aethereal (2026), Bitcoin Network Daily, https://dataset.aethereal.top/datasets/bitcoin-network-daily",
-  "retrieved_at_utc": "2026-12-03T22:08:14.255826+00:00",
+  "retrieved_at_utc": "2026-12-03T23:01:15.802589+00:00",
   "first_date_utc": "2009-01-03",
   "last_date_utc": "2026-12-02",
   "observations": 6543,
