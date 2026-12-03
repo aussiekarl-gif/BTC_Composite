@@ -2,7 +2,7 @@
 
 Production and Research deliberately share this UI implementation. Strategy
 signals, risk calculations and model state remain owned by their respective apps.
-BTC/USD is a historical display reference only; it is never a trade fill.
+BTC/USD is a live spot display reference captured on save; it is never a trade fill.
 """
 from __future__ import annotations
 import datetime as dt
@@ -106,10 +106,18 @@ def apply_live_btc_usd_quote(portfolio_df, quote):
         display["BTC Price (USD)"] = price
         display["BTC USD Quote Time UTC"] = str(quote.get("captured_at_utc", ""))
     else:
+        # Legacy portfolio rows may contain 0.0 placeholders. Never render
+        # those as a real quote; preserve only previously saved positive quotes.
         if "BTC Price (USD)" not in display.columns:
             display["BTC Price (USD)"] = np.nan
+        else:
+            existing = pd.to_numeric(display["BTC Price (USD)"], errors="coerce")
+            display["BTC Price (USD)"] = existing.where(existing > 0, np.nan)
         if "BTC USD Quote Time UTC" not in display.columns:
             display["BTC USD Quote Time UTC"] = ""
+        else:
+            invalid = pd.to_numeric(display["BTC Price (USD)"], errors="coerce").isna()
+            display.loc[invalid, "BTC USD Quote Time UTC"] = ""
     return display
 
 def render_purchase_editor(st, portfolio_df, portfolio_cols):
