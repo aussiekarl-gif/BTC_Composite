@@ -29,7 +29,7 @@ from engines.shared.broker_portfolio_snapshot import (
     snapshot_as_portfolio_positions, render_broker_snapshot_editor, merge_broker_snapshot,
 )
 from engines.shared.portfolio_buy_tables import (
-    add_btc_usd_reference, parse_portfolio_date, render_purchase_editor, render_calculated_transactions,
+    fetch_live_btc_usd_quote, apply_live_btc_usd_quote, parse_portfolio_date, render_purchase_editor, render_calculated_transactions,
 )
 from engines.shared.risk_ladder_chart import risk_ladder_chart_labels
 from engines.shared.portfolio_execution_accuracy import (
@@ -2335,6 +2335,8 @@ elif mode == "My Portfolio":
         "Brokerage / Fee AUD",
         "Units / BTC Received",
         "BTC AUD Price",
+        "BTC Price (USD)",
+        "BTC USD Quote Time UTC",
     ]
 
     saved_portfolio = shared_portfolio if isinstance(shared_portfolio, dict) else {}
@@ -2414,12 +2416,31 @@ elif mode == "My Portfolio":
             except Exception as exc:
                 st.error(f"Could not read portfolio CSV: {exc}")
 
-    portfolio_display = add_btc_usd_reference(portfolio_df, fetch_btc_history)
+    saved_btc_usd_quote = st.session_state.get("portfolio_btc_usd_quote")
+    if saved_btc_usd_quote is None and not portfolio_df.empty:
+        saved_quote_rows = portfolio_df.dropna(subset=["BTC Price (USD)"]) if "BTC Price (USD)" in portfolio_df else pd.DataFrame()
+        if not saved_quote_rows.empty:
+            saved_quote_row = saved_quote_rows.iloc[0]
+            saved_btc_usd_quote = {
+                "price_usd": float(saved_quote_row["BTC Price (USD)"]),
+                "captured_at_utc": str(saved_quote_row.get("BTC USD Quote Time UTC", "")),
+                "provider": "CoinGecko spot API",
+            }
+    portfolio_display = apply_live_btc_usd_quote(portfolio_df, saved_btc_usd_quote)
     edited_portfolio, starting_portfolio_capital, portfolio_submit = render_purchase_editor(
         st, portfolio_display, portfolio_cols
     )
+    if portfolio_submit:
+        # Deliberately uncached: take one fresh spot snapshot at the save action.
+        saved_btc_usd_quote = fetch_live_btc_usd_quote()
+        st.session_state["portfolio_btc_usd_quote"] = saved_btc_usd_quote
+        if saved_btc_usd_quote is None:
+            st.warning("Live BTC/USD quote unavailable at save time; the USD reference is left blank.")
 
-    clean = edited_portfolio.copy()
+    clean = apply_live_btc_usd_quote(edited_portfolio, saved_btc_usd_quote)
+    if portfolio_submit and saved_btc_usd_quote is None:
+        clean["BTC Price (USD)"] = np.nan
+        clean["BTC USD Quote Time UTC"] = ""
     for col in ["AUD Spent", "Brokerage / Fee AUD", "Units / BTC Received", "BTC AUD Price"]:
         clean[col] = pd.to_numeric(clean[col], errors="coerce").fillna(0.0)
 
@@ -2744,8 +2765,7 @@ elif mode == "My Portfolio":
             "ASX:IBIT value is estimated from BTC-equivalent exposure, so it can differ from the ETF's exact live ASX market value due to tracking difference, fees and market pricing."
         )
 
-    clean = add_btc_usd_reference(clean, fetch_btc_history)
-    clean = render_calculated_transactions(st, clean, portfolio_accuracy)
+    clean = render_calculated_transactions(st, clean, portfolio_accuracy, saved_btc_usd_quote)
 
     export_clean = clean.drop(columns=["_purchase_date"], errors="ignore")
     st.download_button(
