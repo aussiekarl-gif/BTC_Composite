@@ -2417,6 +2417,15 @@ elif mode == "My Portfolio":
                 st.error(f"Could not read portfolio CSV: {exc}")
 
     saved_btc_usd_quote = st.session_state.get("portfolio_btc_usd_quote")
+    if saved_btc_usd_quote is None and not portfolio_df.empty:
+        saved_quote_rows = portfolio_df.dropna(subset=["BTC Price (USD)"]) if "BTC Price (USD)" in portfolio_df else pd.DataFrame()
+        if not saved_quote_rows.empty:
+            saved_quote_row = saved_quote_rows.iloc[0]
+            saved_btc_usd_quote = {
+                "price_usd": float(saved_quote_row["BTC Price (USD)"]),
+                "captured_at_utc": str(saved_quote_row.get("BTC USD Quote Time UTC", "")),
+                "provider": "CoinGecko spot API",
+            }
     portfolio_display = apply_live_btc_usd_quote(portfolio_df, saved_btc_usd_quote)
     edited_portfolio, starting_portfolio_capital, portfolio_submit = render_purchase_editor(
         st, portfolio_display, portfolio_cols
