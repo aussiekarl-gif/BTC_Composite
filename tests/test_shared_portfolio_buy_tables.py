@@ -8,6 +8,7 @@ import pandas as pd
 
 from engines.shared.portfolio_buy_tables import (
     add_btc_usd_reference,
+    apply_live_btc_usd_quote,
     parse_portfolio_date,
 )
 
@@ -53,6 +54,25 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
                          [100_000.0, 100_000.0, 101_000.0])
         self.assertTrue(pd.isna(result.loc[3, "BTC Price (USD)"]))
         self.assertEqual(len(calls), 1)
+
+    def test_live_quote_is_applied_identically_to_every_row(self):
+        frame = pd.DataFrame({
+            "Date": ["09/11/26", "16/11/26", "03/12/26"],
+            "AUD Spent": [10348.0, 9124.01, 10083.0],
+        })
+        quote = {
+            "price_usd": 68432.15,
+            "captured_at_utc": "2026-12-03T01:00:00+00:00",
+            "provider": "CoinGecko spot API",
+        }
+        result = apply_live_btc_usd_quote(frame, quote)
+        self.assertEqual(result["BTC Price (USD)"].tolist(), [68432.15] * 3)
+        self.assertEqual(frame.columns.tolist(), ["Date", "AUD Spent"])
+
+    def test_missing_live_quote_does_not_fall_back_to_historical_price(self):
+        frame = pd.DataFrame({"Date": ["16/11/26"], "BTC Price (USD)": [101000.0]})
+        result = apply_live_btc_usd_quote(frame, None)
+        self.assertTrue(pd.isna(result.loc[0, "BTC Price (USD)"]))
 
     def test_reference_lookup_does_not_mutate_authoritative_rows(self):
         frame = pd.DataFrame({"Date": ["16/11/26"], "AUD Spent": [1234.0]})
