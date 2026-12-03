@@ -2418,7 +2418,16 @@ elif mode == "My Portfolio":
 
     saved_btc_usd_quote = st.session_state.get("portfolio_btc_usd_quote")
     if saved_btc_usd_quote is None and not portfolio_df.empty:
-        saved_quote_rows = portfolio_df.dropna(subset=["BTC Price (USD)"]) if "BTC Price (USD)" in portfolio_df else pd.DataFrame()
+        saved_quote_rows = portfolio_df.copy()
+        if "BTC Price (USD)" in saved_quote_rows:
+            saved_quote_rows["BTC Price (USD)"] = pd.to_numeric(
+                saved_quote_rows["BTC Price (USD)"], errors="coerce"
+            )
+            saved_quote_rows = saved_quote_rows.loc[
+                saved_quote_rows["BTC Price (USD)"] > 0
+            ]
+        else:
+            saved_quote_rows = pd.DataFrame()
         if not saved_quote_rows.empty:
             saved_quote_row = saved_quote_rows.iloc[0]
             saved_btc_usd_quote = {
