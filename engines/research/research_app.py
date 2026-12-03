@@ -29,7 +29,7 @@ from engines.shared.broker_portfolio_snapshot import (
     snapshot_as_portfolio_positions, render_broker_snapshot_editor, merge_broker_snapshot,
 )
 from engines.shared.portfolio_buy_tables import (
-    add_btc_usd_reference, parse_portfolio_date, render_purchase_editor, render_calculated_transactions,
+    fetch_live_btc_usd_quote, apply_live_btc_usd_quote, parse_portfolio_date, render_purchase_editor, render_calculated_transactions,
 )
 from engines.shared.risk_ladder_chart import risk_ladder_chart_labels
 from engines.shared.portfolio_execution_accuracy import (
@@ -2414,12 +2414,19 @@ elif mode == "My Portfolio":
             except Exception as exc:
                 st.error(f"Could not read portfolio CSV: {exc}")
 
-    portfolio_display = add_btc_usd_reference(portfolio_df, fetch_btc_history)
+    saved_btc_usd_quote = st.session_state.get("portfolio_btc_usd_quote")
+    portfolio_display = apply_live_btc_usd_quote(portfolio_df, saved_btc_usd_quote)
     edited_portfolio, starting_portfolio_capital, portfolio_submit = render_purchase_editor(
         st, portfolio_display, portfolio_cols
     )
+    if portfolio_submit:
+        # Deliberately uncached: take one fresh spot snapshot at the save action.
+        saved_btc_usd_quote = fetch_live_btc_usd_quote()
+        st.session_state["portfolio_btc_usd_quote"] = saved_btc_usd_quote
+        if saved_btc_usd_quote is None:
+            st.warning("Live BTC/USD quote unavailable at save time; the USD reference is left blank.")
 
-    clean = edited_portfolio.copy()
+    clean = apply_live_btc_usd_quote(edited_portfolio, saved_btc_usd_quote)
     for col in ["AUD Spent", "Brokerage / Fee AUD", "Units / BTC Received", "BTC AUD Price"]:
         clean[col] = pd.to_numeric(clean[col], errors="coerce").fillna(0.0)
 
@@ -2744,8 +2751,7 @@ elif mode == "My Portfolio":
             "ASX:IBIT value is estimated from BTC-equivalent exposure, so it can differ from the ETF's exact live ASX market value due to tracking difference, fees and market pricing."
         )
 
-    clean = add_btc_usd_reference(clean, fetch_btc_history)
-    clean = render_calculated_transactions(st, clean, portfolio_accuracy)
+    clean = render_calculated_transactions(st, clean, portfolio_accuracy, saved_btc_usd_quote)
 
     export_clean = clean.drop(columns=["_purchase_date"], errors="ignore")
     st.download_button(
