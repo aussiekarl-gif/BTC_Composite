@@ -7,6 +7,11 @@ on:
     # Fallback if GitHub delays/skips the first launch; tape is idempotent.
     - cron: '53 1 * * *'
   workflow_dispatch:
+  # Same-day redundant trigger after the existing research-only Cycle close capture.
+  # The V5.9 recorder remains idempotent and appends only the latest completed UTC day.
+  workflow_run:
+    workflows: ["Research prospective Cycle signal tape (no ntfy)"]
+    types: [completed]
   # One-time initial capture after this code is merged to main.
   push:
     branches: [main]
@@ -90,8 +95,9 @@ jobs:
           retention-days: 14
 
   record-new-point-in-time-daily-evidence:
-    # PRIVILEGED WRITE only on main schedule/manual/trusted push, never on PR.
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    # PRIVILEGED WRITE only on main schedule/manual/trusted push or a successful
+    # completion of the existing research-only Cycle tape workflow; never on PR.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
     needs: test-offline-forward-safety
     runs-on: ubuntu-latest
     timeout-minutes: 27
@@ -256,7 +262,7 @@ jobs:
           fi
 
   alert-on-offline-test-failure:
-    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && needs.test-offline-forward-safety.result == 'failure' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')) && needs.test-offline-forward-safety.result == 'failure' }}
     needs: test-offline-forward-safety
     runs-on: ubuntu-latest
     permissions:
