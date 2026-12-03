@@ -99,5 +99,16 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "BTC Price (USD)"], 101_000.0)
 
 
+
+    def test_legacy_zero_usd_placeholders_are_displayed_as_missing(self):
+        frame = pd.DataFrame({
+            "Date": ["01/09/26", "02/09/26"],
+            "BTC Price (USD)": [0.0, float("nan")],
+            "BTC USD Quote Time UTC": ["", ""],
+        })
+        result = apply_live_btc_usd_quote(frame, None)
+        self.assertTrue(pd.isna(result.loc[0, "BTC Price (USD)"]))
+        self.assertTrue(pd.isna(result.loc[1, "BTC Price (USD)"]))
+
 if __name__ == "__main__":
     unittest.main()
