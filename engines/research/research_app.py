@@ -2335,6 +2335,8 @@ elif mode == "My Portfolio":
         "Brokerage / Fee AUD",
         "Units / BTC Received",
         "BTC AUD Price",
+        "BTC Price (USD)",
+        "BTC USD Quote Time UTC",
     ]
 
     saved_portfolio = shared_portfolio if isinstance(shared_portfolio, dict) else {}
@@ -2427,6 +2429,9 @@ elif mode == "My Portfolio":
             st.warning("Live BTC/USD quote unavailable at save time; the USD reference is left blank.")
 
     clean = apply_live_btc_usd_quote(edited_portfolio, saved_btc_usd_quote)
+    if portfolio_submit and saved_btc_usd_quote is None:
+        clean["BTC Price (USD)"] = np.nan
+        clean["BTC USD Quote Time UTC"] = ""
     for col in ["AUD Spent", "Brokerage / Fee AUD", "Units / BTC Received", "BTC AUD Price"]:
         clean[col] = pd.to_numeric(clean[col], errors="coerce").fillna(0.0)
 
