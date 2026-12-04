@@ -62,6 +62,8 @@ class V60AllocationScaleReportTests(unittest.TestCase):
         self.assertTrue((zero["median_total_buy_spend_aud"] == 0.0).all())
         self.assertTrue((zero["median_cash_remaining_aud"] > 0.0).all())
         self.assertIn("p10_final_equity_uplift_vs_matched_fixed_pct", summary.columns)
+        self.assertIn("median_equal_buy_amount_uniform_dates_btc_uplift_pct", summary.columns)
+        self.assertIn("median_actual_spend_distribution_uniform_dates_btc_timing_only_pct", summary.columns)
         self.assertEqual(set(summary["threshold_set"]), set(THRESHOLD_SETS))
         self.assertTrue(summary["cohorts_overlap"].all())
 
