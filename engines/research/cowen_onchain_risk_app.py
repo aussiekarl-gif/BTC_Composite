@@ -194,12 +194,31 @@ def cached_prior_risk_frame(series_map):
 
 
 
-# Explicit cache invalidation after source CSVs have been refreshed in the repository.
-# This only rebuilds local research calculations; it does not fetch sources or alter Production.
-if st.button("Refresh research calculations now", help="Clear cached local CSV parsing and percentile calculations, then rerun this Research page."):
-    cached_raw_candidates.clear()
-    cached_prior_risk_frame.clear()
-    st.rerun()
+# Manual source refresh: GitHub Actions performs the same validated source
+# acquisition and six-input snapshot publication used by the daily schedule.
+st.subheader("Manual Research10.0 update")
+st.caption(
+    "Use this when you need an urgent refresh. GitHub will open the official "
+    "source-refresh workflow; select **Run workflow** there. The update still "
+    "passes the normal source validation and six-of-six scoring checks."
+)
+st.link_button(
+    "Update Research10.0 Now",
+    "https://github.com/aussiekarl-gif/BTC_Composite/actions/workflows/cowen_onchain_daily_refresh.yml",
+    help="Open the manual GitHub Actions run page for the Research10.0 source refresh.",
+    use_container_width=True,
+)
+
+# This separate control only clears Streamlit's local calculation cache. It
+# does not retrieve new source data or start the GitHub refresh workflow.
+with st.expander("Local display refresh (no new data)", expanded=False):
+    if st.button(
+        "Refresh research calculations",
+        help="Clear cached local CSV parsing and percentile calculations, then rerun this Research page.",
+    ):
+        cached_raw_candidates.clear()
+        cached_prior_risk_frame.clear()
+        st.rerun()
 
 def historical_risk_hover_data(risk_series, price_series):
     """Build aligned custom hover data: BTC price USD and risk score.
