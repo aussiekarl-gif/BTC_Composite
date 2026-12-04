@@ -111,18 +111,23 @@ def apply_live_btc_usd_quote(portfolio_df, quote):
         if "BTC Price (USD)" not in display.columns:
             display["BTC Price (USD)"] = np.nan
         else:
-            existing = pd.to_numeric(display["BTC Price (USD)"], errors="coerce")
-            display["BTC Price (USD)"] = existing.where(existing > 0, np.nan)
+            existing = pd.to_numeric(
+                display["BTC Price (USD)"], errors="coerce"
+            ).to_numpy(dtype=float, na_value=np.nan)
+            display["BTC Price (USD)"] = np.where(existing > 0, existing, np.nan)
         if "BTC USD Quote Time UTC" not in display.columns:
             display["BTC USD Quote Time UTC"] = ""
         else:
-            invalid = pd.to_numeric(display["BTC Price (USD)"], errors="coerce").isna()
-            # Persisted columns can arrive as categorical/string extension dtype.
-            # Convert the display copy to object before assigning the blank marker.
-            display["BTC USD Quote Time UTC"] = display[
-                "BTC USD Quote Time UTC"
-            ].astype(object)
-            display.loc[invalid, "BTC USD Quote Time UTC"] = ""
+            invalid = pd.isna(
+                pd.to_numeric(display["BTC Price (USD)"], errors="coerce")
+            ).to_numpy()
+            # Rebuild the display-only column in one assignment. Avoid masked
+            # writes into persisted categorical/extension dtypes under pandas 3.
+            previous = display["BTC USD Quote Time UTC"].astype(object).tolist()
+            display["BTC USD Quote Time UTC"] = [
+                "" if is_invalid else value
+                for is_invalid, value in zip(invalid, previous)
+            ]
     return display
 
 def render_purchase_editor(st, portfolio_df, portfolio_cols):
