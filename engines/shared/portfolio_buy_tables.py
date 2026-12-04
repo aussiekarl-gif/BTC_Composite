@@ -2,13 +2,10 @@
 
 Production and Research deliberately share this UI implementation. Strategy
 signals, risk calculations and model state remain owned by their respective apps.
-BTC/USD is a live spot display reference captured on save; it is never a trade fill.
+BTC/USD is a historical daily reference matched to each purchase date.
 """
 from __future__ import annotations
 import datetime as dt
-import json
-import urllib.error
-import urllib.request
 import numpy as np
 import pandas as pd
 
@@ -62,72 +59,6 @@ def add_btc_usd_reference(portfolio_df, fetch_btc_history, today=None):
 
 
 
-def fetch_live_btc_usd_quote(*, timeout=12, now=None):
-    """Fetch an uncached BTC/USD spot quote for a portfolio-save action.
-
-    The quote is a display reference captured at request time, not a trade fill.
-    Returning None is deliberate: callers must not fall back to a historical close.
-    """
-    captured_at = now or dt.datetime.now(dt.timezone.utc)
-    if captured_at.tzinfo is None:
-        captured_at = captured_at.replace(tzinfo=dt.timezone.utc)
-    captured_at = captured_at.astimezone(dt.timezone.utc)
-    try:
-        url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-        request = urllib.request.Request(
-            url,
-            headers={"User-Agent": "BTC-Composite-portfolio-reference"},
-        )
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        price = float(payload.get("bitcoin", {}).get("usd", np.nan))
-        if not np.isfinite(price) or price <= 0:
-            return None
-        return {
-            "price_usd": price,
-            "captured_at_utc": captured_at.isoformat(),
-            "provider": "CoinGecko spot API",
-        }
-    except (urllib.error.URLError, TimeoutError, ValueError, TypeError, AttributeError):
-        return None
-
-
-def apply_live_btc_usd_quote(portfolio_df, quote):
-    """Apply one captured live BTC/USD quote uniformly to every transaction row."""
-    display = portfolio_df.copy()
-    price = quote.get("price_usd") if isinstance(quote, dict) else None
-    try:
-        price = float(price)
-    except (TypeError, ValueError):
-        price = np.nan
-    if not np.isfinite(price) or price <= 0:
-        price = np.nan
-    if np.isfinite(price) and price > 0:
-        display["BTC Price (USD)"] = price
-        display["BTC USD Quote Time UTC"] = str(quote.get("captured_at_utc", ""))
-    else:
-        # Legacy portfolio rows may contain 0.0 placeholders. Never render
-        # those as a real quote; preserve only previously saved positive quotes.
-        if "BTC Price (USD)" not in display.columns:
-            display["BTC Price (USD)"] = np.nan
-        else:
-            existing = pd.to_numeric(display["BTC Price (USD)"], errors="coerce")
-            display["BTC Price (USD)"] = existing.where(existing > 0, np.nan)
-        if "BTC USD Quote Time UTC" not in display.columns:
-            display["BTC USD Quote Time UTC"] = ""
-        else:
-            invalid = pd.to_numeric(display["BTC Price (USD)"], errors="coerce").isna()
-            # Replace the whole column rather than masked-assigning into a
-            # persisted extension/categorical dtype. This is robust across
-            # pandas versions and affects only the display copy.
-            timestamps = display["BTC USD Quote Time UTC"].astype(object).tolist()
-            invalid_rows = invalid.tolist()
-            display["BTC USD Quote Time UTC"] = [
-                "" if is_invalid else timestamp
-                for timestamp, is_invalid in zip(timestamps, invalid_rows)
-            ]
-    return display
-
 def render_purchase_editor(st, portfolio_df, portfolio_cols):
     """Render the one shared editable Purchases table."""
     st.subheader("Purchases")
@@ -152,8 +83,6 @@ def render_purchase_editor(st, portfolio_df, portfolio_cols):
     editor_df = portfolio_df.copy()
     if "BTC Price (USD)" not in editor_df.columns:
         editor_df["BTC Price (USD)"] = np.nan
-    if "BTC USD Quote Time UTC" not in editor_df.columns:
-        editor_df["BTC USD Quote Time UTC"] = ""
     with st.form("portfolio_edit_form", clear_on_submit=False):
         starting_capital = st.number_input(
             "Starting Deployment Capital (AUD)", min_value=0.0,
@@ -170,13 +99,10 @@ def render_purchase_editor(st, portfolio_df, portfolio_cols):
                 "Units / BTC Received": st.column_config.NumberColumn("Units / BTC Received", min_value=0.0, format="%.8f"),
                 "BTC Price (USD)": st.column_config.NumberColumn(
                     "BTC Price (USD)", format="US$%.2f", disabled=True,
-                    help="One live BTC/USD spot quote captured when Save Portfolio Changes was pressed; not an executed trade price.",
-                ),
-                "BTC USD Quote Time UTC": st.column_config.TextColumn(
-                    "BTC/USD Quote Time (UTC)", disabled=True,
+                    help="Historical BTC/USD daily reference on or before this purchase date; not an ETF execution price.",
                 ),
             },
-            column_order=["Date","Asset","AUD Spent","Brokerage / Fee AUD","Units / BTC Received","BTC Price (USD)","BTC USD Quote Time UTC"],
+            column_order=["Date","Asset","AUD Spent","Brokerage / Fee AUD","Units / BTC Received","BTC Price (USD)"],
             key="portfolio_editor_form",
         )
         submitted = st.form_submit_button("Save Portfolio Changes", type="primary", use_container_width=True)
@@ -195,7 +121,7 @@ def render_purchase_editor(st, portfolio_df, portfolio_cols):
     return edited, starting_capital, submitted
 
 
-def render_calculated_transactions(st, clean, portfolio_accuracy, btc_usd_quote=None):
+def render_calculated_transactions(st, clean, portfolio_accuracy):
     """Render the one shared read-only Calculated Transactions table."""
     clean = clean.copy()
     clean["Date"] = clean["_purchase_date"].apply(lambda x: x.strftime("%d/%m/%y") if pd.notna(x) else "")
@@ -222,17 +148,8 @@ def render_calculated_transactions(st, clean, portfolio_accuracy, btc_usd_quote=
     st.subheader("Calculated Transactions")
     st.dataframe(clean[columns], width="stretch", hide_index=True, column_config=config)
     st.caption(
-        "For ASX:IBIT, the app calculates the ETF unit price from AUD spent ÷ units, automatically "
-        "looks up BTC/AUD for the purchase date, then estimates BTC-equivalent exposure as AUD trade "
-        "value ÷ BTC/AUD. This is an economic exposure estimate, not the exact bitcoin legally held "
-        "for each ETF unit."
+        "BTC/USD and BTC/AUD are historical daily reference prices matched to each purchase date. "
+        "For ASX:IBIT, BTC-equivalent exposure is estimated from AUD trade value ÷ BTC/AUD; "
+        "this is an economic exposure estimate, not the exact bitcoin legally held for each ETF unit."
     )
-    if btc_usd_quote and btc_usd_quote.get("captured_at_utc"):
-        st.caption(
-            f"BTC/USD spot reference: {btc_usd_quote['provider']} · captured "
-            f"{btc_usd_quote['captured_at_utc']} · same quote applied to every row. "
-            "This is not the historical BTC price on each transaction date."
-        )
-    else:
-        st.caption("BTC/USD spot reference unavailable. No historical price has been substituted.")
     return clean
