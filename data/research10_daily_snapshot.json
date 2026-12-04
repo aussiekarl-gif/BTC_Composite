@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-04T01:05:53Z",
+  "generated_at_utc": "2026-12-04T02:02:00Z",
   "status": "complete",
   "method": "Research10 six-input equal-weight research composite; prior-only 1825-observation percentile; minimum 365 prior observations",
   "weights": {
@@ -12,15 +12,15 @@
     "mctc": 1.0
   },
   "component_score_dates": {
-    "puell_multiple": "2026-12-02",
-    "mvrv": "2026-12-02",
-    "mvrv_z_score": "2026-12-02",
-    "transaction_fees": "2026-12-02",
+    "puell_multiple": "2026-12-03",
+    "mvrv": "2026-12-03",
+    "mvrv_z_score": "2026-12-03",
+    "transaction_fees": "2026-12-03",
     "terminal_price": "2026-12-02",
     "mctc": "2026-12-02"
   },
   "latest_raw_source_date": "2026-12-03",
-  "latest_cdd_date": "2026-12-02",
+  "latest_cdd_date": "2026-12-03",
   "score_date": "2026-12-02",
   "composite_risk": 0.17799086757990867,
   "component_risk": {
