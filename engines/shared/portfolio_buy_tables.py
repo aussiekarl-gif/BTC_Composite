@@ -117,12 +117,15 @@ def apply_live_btc_usd_quote(portfolio_df, quote):
             display["BTC USD Quote Time UTC"] = ""
         else:
             invalid = pd.to_numeric(display["BTC Price (USD)"], errors="coerce").isna()
-            # Persisted columns can arrive as categorical/string extension dtype.
-            # Convert the display copy to object before assigning the blank marker.
-            display["BTC USD Quote Time UTC"] = display[
-                "BTC USD Quote Time UTC"
-            ].astype(object)
-            display.loc[invalid, "BTC USD Quote Time UTC"] = ""
+            # Replace the whole column rather than masked-assigning into a
+            # persisted extension/categorical dtype. This is robust across
+            # pandas versions and affects only the display copy.
+            timestamps = display["BTC USD Quote Time UTC"].astype(object).tolist()
+            invalid_rows = invalid.tolist()
+            display["BTC USD Quote Time UTC"] = [
+                "" if is_invalid else timestamp
+                for timestamp, is_invalid in zip(timestamps, invalid_rows)
+            ]
     return display
 
 def render_purchase_editor(st, portfolio_df, portfolio_cols):
