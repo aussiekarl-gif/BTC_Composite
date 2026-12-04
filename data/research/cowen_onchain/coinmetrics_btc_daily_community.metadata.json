@@ -24,17 +24,17 @@
     "SplyCur"
   ],
   "first_date_utc": "2009-01-03",
-  "last_date_utc": "2026-12-02",
-  "observations": 6543,
-  "retrieved_at_utc": "2026-12-03T23:01:14.024322+00:00",
+  "last_date_utc": "2026-12-03",
+  "observations": 6544,
+  "retrieved_at_utc": "2026-12-04T01:05:48.967870+00:00",
   "license": "Coin Metrics Community Data \u2014 CC BY-NC 4.0; non-commercial use only; attribution required",
-  "sha256_csv": "836c2fb1d326b9b47d876db31d74838618ed6e38febe1944dfda99d6dcb3d66a",
+  "sha256_csv": "d6f09fb6f55d4ca337ddd8dc49636a92accf160fde8f8d628dbb4231ed8d1ba5",
   "missing_values_by_metric": {
-    "CapMVRVCur": 561,
-    "FeeTotNtv": 0,
-    "IssTotUSD": 561,
+    "CapMVRVCur": 562,
+    "FeeTotNtv": 1,
+    "IssTotUSD": 562,
     "PriceUSD": 561,
-    "SplyCur": 0
+    "SplyCur": 1
   },
   "unavailable_metrics": {
     "CapMVRVZ": 403,
