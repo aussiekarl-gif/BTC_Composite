@@ -26,7 +26,7 @@
   "first_date_utc": "2009-01-03",
   "last_date_utc": "2026-12-03",
   "observations": 6544,
-  "retrieved_at_utc": "2026-12-04T20:01:45.015786+00:00",
+  "retrieved_at_utc": "2026-12-04T23:01:17.401875+00:00",
   "license": "Coin Metrics Community Data \u2014 CC BY-NC 4.0; non-commercial use only; attribution required",
   "sha256_csv": "2348ff0ea376f81a13c7c9568dea5dd1108694d2b901039038ce98184b588eae",
   "missing_values_by_metric": {
