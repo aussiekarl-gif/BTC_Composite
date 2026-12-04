@@ -63,33 +63,53 @@ def add_btc_usd_reference(portfolio_df, fetch_btc_history, today=None):
 
 
 def fetch_live_btc_usd_quote(*, timeout=12, now=None):
-    """Fetch an uncached BTC/USD spot quote for a portfolio-save action.
+    """Fetch a fresh BTC/USD spot quote, trying independent public providers.
 
     The quote is a display reference captured at request time, not a trade fill.
-    Returning None is deliberate: callers must not fall back to a historical close.
+    Provider failures are isolated; no historical close or cached quote is used
+    as a substitute for a failed live request.
     """
     captured_at = now or dt.datetime.now(dt.timezone.utc)
     if captured_at.tzinfo is None:
         captured_at = captured_at.replace(tzinfo=dt.timezone.utc)
     captured_at = captured_at.astimezone(dt.timezone.utc)
-    try:
-        url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-        request = urllib.request.Request(
-            url,
-            headers={"User-Agent": "BTC-Composite-portfolio-reference"},
-        )
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        price = float(payload.get("bitcoin", {}).get("usd", np.nan))
-        if not np.isfinite(price) or price <= 0:
-            return None
-        return {
-            "price_usd": price,
-            "captured_at_utc": captured_at.isoformat(),
-            "provider": "CoinGecko spot API",
-        }
-    except (urllib.error.URLError, TimeoutError, ValueError, TypeError, AttributeError):
-        return None
+
+    providers = (
+        (
+            "CoinGecko",
+            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",
+            lambda payload: payload.get("bitcoin", {}).get("usd"),
+        ),
+        (
+            "Coinbase",
+            "https://api.coinbase.com/v2/prices/BTC-USD/spot",
+            lambda payload: payload.get("data", {}).get("amount"),
+        ),
+        (
+            "Kraken",
+            "https://api.kraken.com/0/public/Ticker?pair=XBTUSD",
+            lambda payload: next(iter(payload.get("result", {}).values()))["c"][0],
+        ),
+    )
+    for provider, url, extract_price in providers:
+        try:
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "BTC-Composite-portfolio-reference/1.0"},
+            )
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            price = float(extract_price(payload))
+            if np.isfinite(price) and price > 0:
+                return {
+                    "price_usd": price,
+                    "captured_at_utc": captured_at.isoformat(),
+                    "provider": f"{provider} spot API",
+                }
+        except Exception:
+            # Try the next independent live provider. Never use historical data.
+            continue
+    return None
 
 
 def apply_live_btc_usd_quote(portfolio_df, quote):
