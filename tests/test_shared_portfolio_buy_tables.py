@@ -113,6 +113,19 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "BTC USD Quote Time UTC"], "")
         self.assertEqual(result.loc[1, "BTC USD Quote Time UTC"], "valid timestamp")
 
+    def test_zero_quote_clears_string_extension_timestamp_without_dtype_error(self):
+        frame = pd.DataFrame({
+            "Date": ["01/09/26", "02/09/26"],
+            "BTC Price (USD)": [0.0, 68432.15],
+            "BTC USD Quote Time UTC": pd.Series(
+                ["old timestamp", "valid timestamp"], dtype="string"
+            ),
+        })
+        result = apply_live_btc_usd_quote(frame, None)
+        self.assertTrue(pd.isna(result.loc[0, "BTC Price (USD)"]))
+        self.assertEqual(result.loc[0, "BTC USD Quote Time UTC"], "")
+        self.assertEqual(result.loc[1, "BTC USD Quote Time UTC"], "valid timestamp")
+
     def test_legacy_zero_usd_placeholders_are_displayed_as_missing(self):
         frame = pd.DataFrame({
             "Date": ["01/09/26", "02/09/26"],
