@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import datetime as dt
 import unittest
+from unittest.mock import patch
+import io
+import urllib.error
 from pathlib import Path
 
 import pandas as pd
@@ -135,6 +138,42 @@ class SharedPortfolioBuyTablesTests(unittest.TestCase):
         result = apply_live_btc_usd_quote(frame, None)
         self.assertTrue(pd.isna(result.loc[0, "BTC Price (USD)"]))
         self.assertTrue(pd.isna(result.loc[1, "BTC Price (USD)"]))
+
+
+    def test_live_quote_falls_back_to_coinbase_when_coingecko_fails(self):
+        class Response:
+            def __init__(self, payload):
+                self.payload = payload
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return self.payload
+
+        responses = [
+            urllib.error.HTTPError("url", 429, "rate limited", {}, None),
+            Response(b'{"data":{"amount":"91234.56"}}'),
+        ]
+        with patch(
+            "engines.shared.portfolio_buy_tables.urllib.request.urlopen",
+            side_effect=responses,
+        ):
+            from engines.shared.portfolio_buy_tables import fetch_live_btc_usd_quote
+            quote = fetch_live_btc_usd_quote(
+                now=dt.datetime(2026, 12, 4, 7, 0, tzinfo=dt.timezone.utc)
+            )
+        self.assertEqual(quote["price_usd"], 91234.56)
+        self.assertEqual(quote["provider"], "Coinbase spot API")
+        self.assertEqual(quote["captured_at_utc"], "2026-12-04T07:00:00+00:00")
+
+    def test_live_quote_returns_none_when_all_providers_fail(self):
+        with patch(
+            "engines.shared.portfolio_buy_tables.urllib.request.urlopen",
+            side_effect=urllib.error.URLError("network unavailable"),
+        ):
+            from engines.shared.portfolio_buy_tables import fetch_live_btc_usd_quote
+            self.assertIsNone(fetch_live_btc_usd_quote())
 
 if __name__ == "__main__":
     unittest.main()
