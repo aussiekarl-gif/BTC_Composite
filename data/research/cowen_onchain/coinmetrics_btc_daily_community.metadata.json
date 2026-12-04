@@ -26,15 +26,15 @@
   "first_date_utc": "2009-01-03",
   "last_date_utc": "2026-12-03",
   "observations": 6544,
-  "retrieved_at_utc": "2026-12-04T02:01:55.678359+00:00",
+  "retrieved_at_utc": "2026-12-04T11:33:10.873473+00:00",
   "license": "Coin Metrics Community Data \u2014 CC BY-NC 4.0; non-commercial use only; attribution required",
-  "sha256_csv": "ea46416bb5208ada111af1cd529408cedb70aac3e60b37c5cd4ea4b113a6001f",
+  "sha256_csv": "2348ff0ea376f81a13c7c9568dea5dd1108694d2b901039038ce98184b588eae",
   "missing_values_by_metric": {
-    "CapMVRVCur": 562,
+    "CapMVRVCur": 561,
     "FeeTotNtv": 0,
     "IssTotUSD": 561,
     "PriceUSD": 561,
-    "SplyCur": 1
+    "SplyCur": 0
   },
   "unavailable_metrics": {
     "CapMVRVZ": 403,
