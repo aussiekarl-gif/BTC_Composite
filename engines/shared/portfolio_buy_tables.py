@@ -117,6 +117,11 @@ def apply_live_btc_usd_quote(portfolio_df, quote):
             display["BTC USD Quote Time UTC"] = ""
         else:
             invalid = pd.to_numeric(display["BTC Price (USD)"], errors="coerce").isna()
+            # Persisted columns can arrive as categorical/string extension dtype.
+            # Convert the display copy to object before assigning the blank marker.
+            display["BTC USD Quote Time UTC"] = display[
+                "BTC USD Quote Time UTC"
+            ].astype(object)
             display.loc[invalid, "BTC USD Quote Time UTC"] = ""
     return display
 
