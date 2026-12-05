@@ -193,6 +193,14 @@ jobs:
             git push origin HEAD:main
           fi
 
+      - name: Install minimal read-only audit dependencies
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        shell: bash
+        run: |
+          if ! python -m pip install 'numpy>=1.26' 'pandas>=2' 'requests>=2.31'; then
+            echo '::warning::Could not install read-only audit dependencies; no source tape changes.'
+            exit 0
+          fi
       - name: Audit actual schedule starts against immutable Cycle source rows
         if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
         env:
