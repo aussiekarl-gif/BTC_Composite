@@ -202,7 +202,7 @@ jobs:
             exit 0
           fi
       - name: Audit actual schedule starts against immutable Cycle source rows
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -223,7 +223,7 @@ jobs:
             exit 0
           fi
       - name: Preserve read-only actual-run coverage audit
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') }}
         uses: actions/upload-artifact@v4
         with:
           name: cycle-mid-session-actual-run-coverage-audit
