@@ -194,16 +194,6 @@ def cached_prior_risk_frame(series_map):
 
 
 
-# This separate control only clears Streamlit's local calculation cache. It
-# does not retrieve new source data or start the GitHub refresh workflow.
-with st.expander("Local display refresh (no new data)", expanded=False):
-    if st.button(
-        "Refresh research calculations",
-        help="Clear cached local CSV parsing and percentile calculations, then rerun this Research page.",
-    ):
-        cached_raw_candidates.clear()
-        cached_prior_risk_frame.clear()
-        st.rerun()
 
 def historical_risk_hover_data(risk_series, price_series):
     """Build aligned custom hover data: BTC price USD and risk score.
