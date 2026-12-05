@@ -8,6 +8,8 @@ on:
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_workflow_priority.py'
+      - 'engines/research/cycle_mid_session_run_audit.py'
+      - 'tests/test_cycle_mid_session_run_audit.py'
       - '.github/workflows/research_cycle_mid_session_watch.yml'
   push:
     branches: [main]
@@ -17,6 +19,8 @@ on:
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_workflow_priority.py'
+      - 'engines/research/cycle_mid_session_run_audit.py'
+      - 'tests/test_cycle_mid_session_run_audit.py'
       - '.github/workflows/research_cycle_mid_session_watch.yml'
   workflow_dispatch:
   schedule:
@@ -34,6 +38,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: research-cycle-mid-session-watch-source
@@ -124,6 +129,8 @@ jobs:
           python -m py_compile engines/research/cycle_mid_session_signal_tape.py
           python -m unittest discover -s tests -p 'test_cycle_mid_session_signal_tape.py' -v
           python -m unittest discover -s tests -p 'test_cycle_mid_session_capture_health.py' -v
+          python -m py_compile engines/research/cycle_mid_session_run_audit.py
+          python -m unittest discover -s tests -p 'test_cycle_mid_session_run_audit.py' -v
           python -m unittest discover -s tests -p 'test_cycle_trading_pct_allocation.py' -v
           python -m unittest discover -s tests -p 'test_shared_cycle_live_completed_utc.py' -v
           python -m engines.research.cycle_mid_session_signal_tape --self-check-only
@@ -185,3 +192,33 @@ jobs:
             git rebase origin/main
             git push origin HEAD:main
           fi
+
+      - name: Audit actual schedule starts against immutable Cycle source rows
+        if: \${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/mid_session_capture
+          if ! gh api --paginate --slurp \
+            "repos/\${GITHUB_REPOSITORY}/actions/workflows/research_cycle_mid_session_watch.yml/runs" \
+            -f per_page=100 -f event=schedule -f branch=main -f created='>=2026-10-20' \
+            > artifacts/mid_session_capture/workflow_runs.json; then
+            echo '::warning::Could not retrieve scheduled Actions run history; source tape remains unchanged.'
+            exit 0
+          fi
+          if ! python -m engines.research.cycle_mid_session_run_audit \
+            --runs artifacts/mid_session_capture/workflow_runs.json \
+            --output artifacts/mid_session_capture/run_coverage_audit.json; then
+            echo '::warning::Read-only schedule-start audit unavailable; no source tape or signal changes.'
+            exit 0
+          fi
+      - name: Preserve read-only actual-run coverage audit
+        if: \${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cycle-mid-session-actual-run-coverage-audit
+          path: artifacts/mid_session_capture/run_coverage_audit.json
+          if-no-files-found: ignore
+          retention-days: 30
