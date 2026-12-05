@@ -194,7 +194,7 @@ jobs:
           fi
 
       - name: Install minimal read-only audit dependencies
-        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         shell: bash
         run: |
           if ! python -m pip install 'numpy>=1.26' 'pandas>=2' 'requests>=2.31'; then
@@ -202,7 +202,7 @@ jobs:
             exit 0
           fi
       - name: Audit actual schedule starts against immutable Cycle source rows
-        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -223,7 +223,7 @@ jobs:
             exit 0
           fi
       - name: Preserve read-only actual-run coverage audit
-        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v4
         with:
           name: cycle-mid-session-actual-run-coverage-audit
