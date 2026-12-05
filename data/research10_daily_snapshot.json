@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-04T23:01:22Z",
+  "generated_at_utc": "2026-12-05T00:53:32Z",
   "status": "complete",
   "method": "Research10 six-input equal-weight research composite; prior-only 1825-observation percentile; minimum 365 prior observations",
   "weights": {
@@ -19,7 +19,7 @@
     "terminal_price": "2026-12-03",
     "mctc": "2026-12-03"
   },
-  "latest_raw_source_date": "2026-12-03",
+  "latest_raw_source_date": "2026-12-04",
   "latest_cdd_date": "2026-12-03",
   "score_date": "2026-12-03",
   "composite_risk": 0.16474885844748857,
