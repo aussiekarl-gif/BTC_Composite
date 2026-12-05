@@ -211,7 +211,7 @@ jobs:
           mkdir -p artifacts/mid_session_capture
           if ! gh api --method GET --paginate --slurp \
             "repos/${GITHUB_REPOSITORY}/actions/runs" \
-            -f per_page=100 -f event=schedule -f branch=main -f created='>=2026-10-20' \
+            -f per_page=100 -f workflow_id=389858849 -f event=schedule -f branch=main -f created='>=2026-10-20' \
             > artifacts/mid_session_capture/workflow_runs.json; then
             echo '::warning::Could not retrieve scheduled Actions run history; source tape remains unchanged.'
             exit 0
