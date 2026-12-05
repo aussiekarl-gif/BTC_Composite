@@ -20,6 +20,7 @@ def row(day, captured_utc, row_hash=None):
 def run(run_id, started_utc, *, event="schedule", branch="main", conclusion="success", status="completed", created_utc=None):
     return {
         "id": run_id,
+        "workflow_id": 389858849,
         "event": event,
         "head_branch": branch,
         "run_started_at": started_utc,
@@ -80,6 +81,14 @@ class CycleMidSessionRunAuditTests(unittest.TestCase):
             run(2, "2026-12-04T01:12:00Z", branch="research/test"),
         ]}
         report = audit_schedule_coverage(now_utc=self.now, rows=[], workflow_run_payload=payload)
+        friday = next(x for x in report["missing_completed_weekdays"] if x["sydney_date"] == "2026-12-04")
+        self.assertEqual(friday["reason_code"], "NO_SCHEDULE_RUN_START_OBSERVED")
+        self.assertEqual(report["schedule_runs_examined"], 0)
+
+    def test_other_workflow_runs_are_excluded(self):
+        other = run(99, "2026-12-04T01:11:00Z")
+        other["workflow_id"] = 12345
+        report = audit_schedule_coverage(now_utc=self.now, rows=[], workflow_run_payload={"workflow_runs": [other]})
         friday = next(x for x in report["missing_completed_weekdays"] if x["sydney_date"] == "2026-12-04")
         self.assertEqual(friday["reason_code"], "NO_SCHEDULE_RUN_START_OBSERVED")
         self.assertEqual(report["schedule_runs_examined"], 0)
