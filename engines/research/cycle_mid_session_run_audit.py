@@ -195,7 +195,7 @@ def audit_schedule_coverage(*, now_utc: dt.datetime, rows: list[dict], workflow_
         "missing_reason_counts": dict(sorted(reason_counts.items())),
         "missing_completed_weekdays": missing,
         "schedule_runs_examined": examined,
-        "source_tape_integrity": "PASSED_BY_existing_read_tape_validator",
+        "source_tape_integrity": "CLI_READ_TAPE_HASH_CHAIN_VALIDATED; pure audit accepts caller-supplied rows",
         "method": {
             "capture_is_counted_only_when_immutable_source_row_exists": True,
             "schedule_launch_or_run_start_is_not_a_capture": True,
