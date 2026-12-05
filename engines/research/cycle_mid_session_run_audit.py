@@ -26,6 +26,7 @@ UTC = dt.timezone.utc
 WINDOW_START = dt.time(11, 0)
 WINDOW_END = dt.time(15, 0)
 OVERNIGHT_SPILLOVER_END = dt.time(3, 0)
+WORKFLOW_ID = 389858849
 
 
 def _aware(value: str | dt.datetime, label: str) -> dt.datetime:
@@ -64,6 +65,8 @@ def _normalise_runs(payload, *, latest_date: dt.date) -> tuple[dict[dt.date, lis
     examined = 0
     seen_ids: set[str] = set()
     for raw in flatten_workflow_runs(payload):
+        if str(raw.get("workflow_id", "")) != str(WORKFLOW_ID):
+            continue
         if raw.get("event") != "schedule" or raw.get("head_branch") != "main":
             continue
         run_id = str(raw.get("id", ""))
@@ -180,6 +183,7 @@ def audit_schedule_coverage(*, now_utc: dt.datetime, rows: list[dict], workflow_
     sydney_now = now.astimezone(SYDNEY)
     return {
         "kind": "RESEARCH_CYCLE_MID_SESSION_ACTIONS_RUN_AUDIT_V1",
+        "workflow_id": WORKFLOW_ID,
         "audited_at_utc": now.isoformat(),
         "audited_sydney_local": sydney_now.isoformat(),
         "first_eligible_sydney_date": FIRST_ELIGIBLE_DATE.isoformat(),
@@ -202,6 +206,7 @@ def audit_schedule_coverage(*, now_utc: dt.datetime, rows: list[dict], workflow_
             "run_start_window_uses_actual_Australia_Sydney_time": True,
             "possible_overnight_spillover_is_labelled_uncertain": True,
             "workflow_dispatch_and_non_main_runs_excluded_from_schedule_cause_counts": True,
+            "other_workflow_runs_excluded_by_numeric_workflow_id": True,
             "missing_dates_backfilled": False,
             "source_tape_modified": False,
             "trading_signals_modified": False,
