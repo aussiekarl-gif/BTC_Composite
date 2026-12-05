@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/mid_session_capture
-          if ! gh api --paginate --slurp \
+          if ! gh api --method GET --paginate --slurp \
             "repos/${GITHUB_REPOSITORY}/actions/workflows/389858849/runs" \
             -f per_page=100 -f event=schedule -f branch=main -f created='>=2026-10-20' \
             > artifacts/mid_session_capture/workflow_runs.json; then
