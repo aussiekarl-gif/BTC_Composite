@@ -194,15 +194,15 @@ jobs:
           fi
 
       - name: Audit actual schedule starts against immutable Cycle source rows
-        if: \${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/mid_session_capture
           if ! gh api --paginate --slurp \
-            "repos/\${GITHUB_REPOSITORY}/actions/workflows/research_cycle_mid_session_watch.yml/runs" \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/research_cycle_mid_session_watch.yml/runs" \
             -f per_page=100 -f event=schedule -f branch=main -f created='>=2026-10-20' \
             > artifacts/mid_session_capture/workflow_runs.json; then
             echo '::warning::Could not retrieve scheduled Actions run history; source tape remains unchanged.'
@@ -215,7 +215,7 @@ jobs:
             exit 0
           fi
       - name: Preserve read-only actual-run coverage audit
-        if: \${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v4
         with:
           name: cycle-mid-session-actual-run-coverage-audit
