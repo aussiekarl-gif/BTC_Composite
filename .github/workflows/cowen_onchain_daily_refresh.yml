@@ -2,12 +2,10 @@ name: Cowen on-chain daily source refresh
 
 on:
   schedule:
-    # Redundant daily windows: GitHub schedule may be delayed or dropped.
-    # Avoid the busiest top-of-hour slots. Brisbane (AEST): 09:17, 10:17, 11:17;
-    # UTC 23:17, 00:17, 01:17. An external dispatch remains the stronger fix.
-    - cron: "17 23 * * *"
-    - cron: "17 0 * * *"
-    - cron: "17 1 * * *"
+    # Check six times per day so late-publishing daily sources are picked up sooner.
+    # Brisbane (AEST): 09:17, 13:17, 17:17, 21:17, 01:17, 05:17.
+    # GitHub may delay scheduled runs; source publication cadence still sets the data limit.
+    - cron: "17 23,3,7,11,15,19 * * *"
   workflow_dispatch:
   push:
     branches: [main]
