@@ -19,6 +19,8 @@ on:
       - 'engines/research/v59_forward_dca_tape.py'
       - 'engines/research/v59_realized_forward_reference.py'
       - 'tests/test_v59_realized_forward_reference.py'
+      - 'engines/research/v59_price_date_alignment_audit.py'
+      - 'tests/test_v59_price_date_alignment_audit.py'
       - '.github/workflows/v59_daily_forward_validation.yml'
   pull_request:
     paths:
@@ -50,6 +52,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_v59_forward_dca_tape.py' -v
       - run: python -m unittest discover -s tests -p 'test_v59_realized_forward_reference.py' -v
       - run: python -m unittest discover -s tests -p 'test_v59_live_signal_snapshot.py' -v
+      - run: python -m unittest discover -s tests -p 'test_v59_price_date_alignment_audit.py' -v
 
   read-only-first-source-smoke:
     # Verify live source and complete branch-to-scorecard pipeline on PR,
@@ -85,6 +88,19 @@ jobs:
             --snapshot /tmp/v59_smoke/snapshot.json \
             --code-sha "$GITHUB_SHA"
           jq '{observations,last_signal_day,prospective_shadow}' /tmp/v59_smoke/scorecard.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Read-only audit of V5.9 price dates against verified Cycle closes
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [[ -s /tmp/v59_smoke/new.jsonl ]]; then
+            python -m engines.research.v59_price_date_alignment_audit \\
+              --v59 /tmp/v59_smoke/new.jsonl \\
+              --cycle data/research_forward_validation/cycle_market_signals.csv \\
+              --output /tmp/v59_smoke/price_date_alignment_audit.json
+          else
+            echo 'V5.9 source smoke produced no tape; date audit skipped.'
+          fi
       - name: Preserve smoke result, do not write repo history
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -128,6 +144,7 @@ jobs:
           mkdir -p /tmp/v59_forward_dca
           git show FETCH_HEAD:data/research_v59_forward/daily_observations.jsonl > /tmp/v59_forward_dca/old.jsonl
       - name: Capture actual completed V5.9 risk and Sunday-200WMA context
+        id: capture_v59
         env:
           CODE_SHA: ${{ github.sha }}
         shell: bash
@@ -149,6 +166,15 @@ jobs:
             echo "::error::V5.9 research forward source is stale; latest closed UTC day should be $expected, got $observed."
             exit 1
           fi
+      - name: Read-only audit of V5.9 price dates against verified Cycle closes
+        if: always() && steps.capture_v59.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -m engines.research.v59_price_date_alignment_audit \\
+            --v59 /tmp/v59_forward_dca/new.jsonl \\
+            --cycle data/research_forward_validation/cycle_market_signals.csv \\
+            --output /tmp/v59_forward_dca/price_date_alignment_audit.json
       - name: Retain full daily evidence even if Git write fails
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
