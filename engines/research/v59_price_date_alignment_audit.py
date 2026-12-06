@@ -1,9 +1,10 @@
-"""Read-only V5.9 price-date alignment audit against the verified Cycle close tape.
+"""Read-only V5.9 prior-close alignment audit against the verified Cycle signal input.
 
-This is a diagnostic only. It never changes V5.9 inputs, immutable forward rows,
-signals, sizing, portfolio data, broker state, Google Sheets, or notifications.
-The comparison uses a tolerance because Blockchain market-price averages and
-verified daily closes are not identical price definitions.
+Blockchain chart point D represents the completed close D-1. A V5.9 signal
+labelled D is intended to use that immediately preceding close. The Cycle tape
+records the same input explicitly as prior_btc_usd_close on observation date D.
+This diagnostic compares those signal inputs, not the later same-date outcome
+close. It never changes V5.9, source tapes, signals, portfolios or notifications.
 """
 from __future__ import annotations
 
@@ -89,21 +90,22 @@ def _cycle_signature(row: dict, columns: list[str]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _read_cycle(path: Path) -> dict[dt.date, float]:
+def _read_cycle(path: Path) -> dict[dt.date, dict]:
     if not path.is_file():
         raise FileNotFoundError(f"Cycle close tape not found: {path}")
     with path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         columns = list(reader.fieldnames or [])
         required = {
-            "observation_date_utc", "btc_usd_observed_close",
+            "observation_date_utc", "signal_input_last_prior_close_date_utc",
+            "prior_btc_usd_close", "btc_usd_observed_close",
             "prior_row_hash", "row_hash",
         }
         if not required.issubset(columns):
-            raise ValueError("Cycle tape is missing required dated-price/hash columns")
+            raise ValueError("Cycle tape is missing prior-close/date/hash columns")
         previous_hash = GENESIS
         previous_day = None
-        result: dict[dt.date, float] = {}
+        result: dict[dt.date, dict] = {}
         for line_number, row in enumerate(reader, 2):
             if None in row or any(value is None for value in row.values()):
                 raise ValueError(f"Malformed Cycle CSV row at line {line_number}")
@@ -114,13 +116,23 @@ def _read_cycle(path: Path) -> dict[dt.date, float]:
             observation_day = _date(
                 row["observation_date_utc"], "Cycle observation date"
             )
+            input_day = _date(
+                row["signal_input_last_prior_close_date_utc"],
+                "Cycle prior-close input date",
+            )
             if previous_day is not None and observation_day <= previous_day:
                 raise ValueError("Cycle observation dates must be strictly increasing")
             if observation_day in result:
                 raise ValueError("Duplicate Cycle observation date")
-            result[observation_day] = _finite_positive(
-                row["btc_usd_observed_close"], "Cycle BTC/USD close"
-            )
+            result[observation_day] = {
+                "input_date": input_day,
+                "input_close": _finite_positive(
+                    row["prior_btc_usd_close"], "Cycle prior BTC/USD close"
+                ),
+                "same_date_close": _finite_positive(
+                    row["btc_usd_observed_close"], "Cycle same-date BTC/USD close"
+                ),
+            }
             previous_day = observation_day
             previous_hash = row["row_hash"]
     return result
@@ -134,7 +146,7 @@ def _error_pct(reference: float | None, observed: float) -> float | None:
 
 def audit_price_date_alignment(
     v59_rows: list[dict],
-    cycle_closes: dict[dt.date, float],
+    cycle_closes: dict[dt.date, dict],
     *,
     tolerance_pct: float = DEFAULT_TOLERANCE_PCT,
     lookback_rows: int = DEFAULT_LOOKBACK_ROWS,
@@ -148,47 +160,52 @@ def audit_price_date_alignment(
     for row in v59_rows[-lookback_rows:]:
         day = row["_parsed_signal_day"]
         price = row["_parsed_price"]
-        same_close = cycle_closes.get(day)
-        prior_close = cycle_closes.get(day - dt.timedelta(days=1))
-        same_error = _error_pct(same_close, price)
-        prior_error = _error_pct(prior_close, price)
-
-        if same_error is not None and prior_error is not None:
-            if prior_error <= tolerance_pct and same_error > tolerance_pct:
-                classification = "ONE_DAY_LAG"
-            elif same_error <= tolerance_pct and prior_error > tolerance_pct:
-                classification = "SAME_DATE"
-            elif same_error <= tolerance_pct and prior_error <= tolerance_pct:
-                classification = "AMBIGUOUS_ADJACENT_CLOSES"
+        cycle = cycle_closes.get(day)
+        if cycle is None:
+            classification = "NO_CYCLE_DATE_OVERLAP"
+            input_day = None
+            input_close = None
+            same_close = None
+            input_error = None
+            same_error = None
+            date_contract_matches = False
+        else:
+            input_day = cycle["input_date"]
+            input_close = cycle["input_close"]
+            same_close = cycle["same_date_close"]
+            input_error = _error_pct(input_close, price)
+            same_error = _error_pct(same_close, price)
+            date_contract_matches = input_day == day - dt.timedelta(days=1)
+            if not date_contract_matches:
+                classification = "CYCLE_INPUT_DATE_CONTRACT_MISMATCH"
+            elif input_error is not None and input_error <= tolerance_pct:
+                classification = "PRIOR_CLOSE_INPUT_ALIGNED"
+            elif same_error is not None and same_error <= tolerance_pct:
+                classification = "SAME_DATE_CLOSE_MATCH_NOT_PRIOR"
             else:
                 classification = "INCONCLUSIVE_PRICE_BASIS"
-        elif same_error is not None:
-            classification = (
-                "SAME_DATE_ONLY" if same_error <= tolerance_pct
-                else "INCONCLUSIVE_PRICE_BASIS"
-            )
-        elif prior_error is not None:
-            classification = (
-                "PRIOR_DAY_ONLY" if prior_error <= tolerance_pct
-                else "INCONCLUSIVE_PRICE_BASIS"
-            )
-        else:
-            classification = "NO_CYCLE_DATE_OVERLAP"
 
         comparisons.append({
             "signal_date": day.isoformat(),
             "v59_btc_usd": round(price, 8),
-            "cycle_same_date_close_usd": (
+            "cycle_signal_input_close_date": (
+                input_day.isoformat() if input_day is not None else None
+            ),
+            "cycle_signal_input_close_usd": (
+                round(input_close, 8) if input_close is not None else None
+            ),
+            "prior_close_abs_error_pct": (
+                round(input_error, 6) if input_error is not None else None
+            ),
+            "cycle_observed_close_same_date_usd": (
                 round(same_close, 8) if same_close is not None else None
             ),
-            "same_date_abs_error_pct": (
+            "same_date_close_abs_error_pct": (
                 round(same_error, 6) if same_error is not None else None
             ),
-            "cycle_prior_date_close_usd": (
-                round(prior_close, 8) if prior_close is not None else None
-            ),
-            "prior_date_abs_error_pct": (
-                round(prior_error, 6) if prior_error is not None else None
+            "input_date_contract_matches_signal_minus_one": date_contract_matches,
+            "same_date_close_also_within_tolerance": (
+                same_error is not None and same_error <= tolerance_pct
             ),
             "classification": classification,
         })
@@ -197,33 +214,34 @@ def audit_price_date_alignment(
     for item in comparisons:
         key = item["classification"]
         counts[key] = counts.get(key, 0) + 1
-    lagged = counts.get("ONE_DAY_LAG", 0)
-    same = counts.get("SAME_DATE", 0)
-    decisive = lagged + same
-    if decisive < 3:
+    aligned = counts.get("PRIOR_CLOSE_INPUT_ALIGNED", 0)
+    same = counts.get("SAME_DATE_CLOSE_MATCH_NOT_PRIOR", 0)
+    contract_mismatch = counts.get("CYCLE_INPUT_DATE_CONTRACT_MISMATCH", 0)
+    if aligned >= 3 and aligned > 2 * same and contract_mismatch == 0:
+        status = "PRIOR_CLOSE_INPUT_ALIGNED"
+    elif same >= 3 and same > 2 * aligned:
+        status = "SAME_DATE_CLOSE_MATCH_NOT_PRIOR"
+    elif len(comparisons) < 3:
         status = "INSUFFICIENT_OVERLAP"
-    elif lagged >= 3 and lagged > 2 * same:
-        status = "ONE_DAY_LAG_CONFIRMED_BY_CROSS_TAPE"
-    elif same >= 3 and same > 2 * lagged:
-        status = "SAME_DATE_ALIGNMENT"
     else:
         status = "MIXED_OR_INCONCLUSIVE"
 
     return {
-        "kind": "V59_PRICE_DATE_ALIGNMENT_AUDIT_V1",
+        "kind": "V59_PRIOR_CLOSE_INPUT_ALIGNMENT_AUDIT_V2",
         "status": status,
-        "label": "read_only_source_date_diagnostic_not_a_signal_or_model_change",
+        "label": "read_only_prior_close_input_diagnostic_not_a_signal_or_model_change",
         "v59_rows_available": len(v59_rows),
-        "cycle_close_dates_available": len(cycle_closes),
+        "cycle_signal_dates_available": len(cycle_closes),
         "rows_compared": len(comparisons),
         "lookback_rows": lookback_rows,
         "tolerance_pct": tolerance_pct,
         "classification_counts": dict(sorted(counts.items())),
         "comparisons": comparisons,
         "interpretation": (
-            "A prior-day match is a source-date warning, not a trading result. "
-            "Blockchain market-price averages and verified daily closes are "
-            "different price bases; the tolerance is deliberately explicit."
+            "Blockchain chart point date D represents the completed close D-1. "
+            "For a signal dated D, that is the intended prior-close input. "
+            "Compare with Cycle prior_btc_usd_close for the same signal date D; "
+            "btc_usd_observed_close on D is the later outcome close, not the signal input."
         ),
         "source_tapes_modified": False,
         "model_inputs_modified": False,
@@ -237,7 +255,7 @@ def audit_price_date_alignment(
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Read-only V5.9 Blockchain chart-date versus verified Cycle close audit"
+        description="Read-only V5.9 prior-close input alignment audit"
     )
     parser.add_argument("--v59", type=Path, required=True)
     parser.add_argument("--cycle", type=Path, required=True)
@@ -258,8 +276,12 @@ def main(argv=None) -> int:
         encoding="utf-8",
     )
     print(json.dumps(report, sort_keys=True))
-    if report["status"] == "ONE_DAY_LAG_CONFIRMED_BY_CROSS_TAPE":
-        print("::warning::V5.9 Blockchain chart labels appear one UTC day later than verified Cycle closes; model and tape were not changed.")
+    if report["status"] == "PRIOR_CLOSE_INPUT_ALIGNED":
+        print("::notice::V5.9 price matches the prior completed close for the same signal date; no source-date warning.")
+    elif report["status"] == "SAME_DATE_CLOSE_MATCH_NOT_PRIOR":
+        print("::warning::V5.9 price matches the same-date outcome close rather than the prior-close input.")
+    elif report["status"] == "CYCLE_INPUT_DATE_CONTRACT_MISMATCH":
+        print("::warning::Cycle prior-close input date does not match signal date minus one.")
     return 0
 
 
