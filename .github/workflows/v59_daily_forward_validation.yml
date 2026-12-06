@@ -27,6 +27,8 @@ on:
       - 'engines/research/v59_forward_dca_tape.py'
       - 'engines/research/v59_realized_forward_reference.py'
       - 'tests/test_v59_realized_forward_reference.py'
+      - 'engines/research/v59_price_date_alignment_audit.py'
+      - 'tests/test_v59_price_date_alignment_audit.py'
       - 'engines/research/v59_live_signal_snapshot.py'
       - 'tests/test_v59_forward_dca_tape.py'
       - '.github/workflows/v59_daily_forward_validation.yml'
@@ -94,9 +96,9 @@ jobs:
         shell: bash
         run: |
           if [[ -s /tmp/v59_smoke/new.jsonl ]]; then
-            python -m engines.research.v59_price_date_alignment_audit \\
-              --v59 /tmp/v59_smoke/new.jsonl \\
-              --cycle data/research_forward_validation/cycle_market_signals.csv \\
+            python -m engines.research.v59_price_date_alignment_audit \
+              --v59 /tmp/v59_smoke/new.jsonl \
+              --cycle data/research_forward_validation/cycle_market_signals.csv \
               --output /tmp/v59_smoke/price_date_alignment_audit.json
           else
             echo 'V5.9 source smoke produced no tape; date audit skipped.'
@@ -171,9 +173,9 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          python -m engines.research.v59_price_date_alignment_audit \\
-            --v59 /tmp/v59_forward_dca/new.jsonl \\
-            --cycle data/research_forward_validation/cycle_market_signals.csv \\
+          python -m engines.research.v59_price_date_alignment_audit \
+            --v59 /tmp/v59_forward_dca/new.jsonl \
+            --cycle data/research_forward_validation/cycle_market_signals.csv \
             --output /tmp/v59_forward_dca/price_date_alignment_audit.json
       - name: Retain full daily evidence even if Git write fails
         if: ${{ always() }}
