@@ -5,10 +5,10 @@
   "source_csv_url": "https://dataset.aethereal.top/files/bitcoin-network-daily.csv",
   "license": "Free for research and education; not a blanket commercial redistribution licence",
   "attribution": "Aethereal (2026), Bitcoin Network Daily, https://dataset.aethereal.top/datasets/bitcoin-network-daily",
-  "retrieved_at_utc": "2026-12-05T23:01:08.227977+00:00",
+  "retrieved_at_utc": "2026-12-06T03:58:59.739421+00:00",
   "first_date_utc": "2009-01-03",
-  "last_date_utc": "2026-12-04",
-  "observations": 6545,
+  "last_date_utc": "2026-12-05",
+  "observations": 6546,
   "columns": [
     "price_usd",
     "hashrate_ths",
@@ -37,5 +37,5 @@
   },
   "fee_unit": "BTC per UTC day; block timestamp assigns blocks to UTC day",
   "price_note": "Aethereal price_usd may use a different daily price convention from Coin Metrics; do not multiply fees by this price for cross-provider USD parity without checking.",
-  "sha256_csv": "52522325646b1aeff5a735280e87cc8fe0c789a6ec652132d3fa38ee029a5ebc"
+  "sha256_csv": "512956abe23d5ca9c27db1f10ddf5f75f76983498c4b3891890be0dafb3bd639"
 }
