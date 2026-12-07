@@ -2,6 +2,11 @@ name: Kote Charts Research10 validation only
 
 on:
   workflow_dispatch:
+  push:
+    branches: [research/kotecharts-validation]
+    paths:
+      - ".github/workflows/kotecharts_research10_validation.yml"
+      - "engines/research/kotecharts_validation.py"
   schedule:
     # Daily provider comparison only; never writes application data.
     - cron: "35 15 * * *"
