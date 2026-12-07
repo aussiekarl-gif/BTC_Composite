@@ -87,9 +87,10 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.markdown(
-    "**RESEARCH DISPLAY ONLY** — this is not Benjamin Cowen's live indicator and does not "
-    "reproduce its proprietary transformations. No DCA, buy or sell signal is generated. "
-    "Missing components are left missing; the experimental six-metric score requires all six inputs."
+    "**RESEARCH DISPLAY ONLY** — this is an independent on-chain risk research model, "
+    "not a reproduction of any third-party proprietary indicator. No DCA, buy or sell signal "
+    "is generated. Missing components are left missing; the experimental six-metric score "
+    "requires all six inputs."
 )
 
 # Render the single summary gauge immediately after the compact, collapsed weight controls.
