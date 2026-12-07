@@ -18,12 +18,14 @@ class MidSessionWorkflowSchedulingTests(unittest.TestCase):
         cls.yaml=WF.read_text(encoding="utf-8")
         cls.capture=CAPTURE.read_text(encoding="utf-8")
 
-    def test_early_hedge_and_same_two_original_slots(self):
+    def test_early_hedge_and_three_original_plus_bounded_attempts(self):
         y=self.yaml
-        self.assertEqual(y.count("- cron:"),2)
+        self.assertEqual(y.count("- cron:"),3)
         self.assertIn("15 23 * * 0-4",y)
         self.assertIn("17 0,1 * * 1-5",y)
+        self.assertIn("55 0 * * 1-5",y)
         self.assertNotIn("30 1,2 * * 1-5",y)
+        self.assertIn("at most 5 minutes",y)
         self.assertIn("concurrency:",y)
         self.assertIn("cancel-in-progress: false",y)
 
@@ -42,6 +44,9 @@ class MidSessionWorkflowSchedulingTests(unittest.TestCase):
         self.assertLess(tests,save)
         guard=y[gate:minimal]
         self.assertIn("cycle_microstructure_mid_session_backup --is-window",guard)
+        self.assertIn("cycle_mid_session_window_gate --max-wait-seconds 300",guard)
+        self.assertIn('SCHEDULE_CRON: ${{ github.event.schedule }}',guard)
+        self.assertIn('SCHEDULE_CRON} = "55 0 * * 1-5"',guard)
         self.assertIn('echo "eligible=false" >> "$GITHUB_OUTPUT"',guard)
         self.assertNotIn("pip install",guard)
         self.assertNotIn("fetch_",guard)
@@ -77,6 +82,7 @@ class MidSessionWorkflowSchedulingTests(unittest.TestCase):
             "test_cycle_trading_pct_allocation.py",
             "test_shared_cycle_live_completed_utc.py",
             "test_cycle_mid_session_capture_workflow_priority.py",
+            "test_cycle_mid_session_window_gate.py",
         ):
             self.assertIn(test,a)
         self.assertIn("--self-check-only",a)
