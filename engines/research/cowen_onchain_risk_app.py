@@ -130,7 +130,7 @@ PUBLISHED_RESEARCH10 = load_published_research10_snapshot()
 
 
 def onchain_source_health():
-    """Read retrieval sidecars and report source freshness without altering metrics."""
+    """Read provider retrieval sidecars; this is diagnostic only."""
     base = DATA_DIR / "research" / "cowen_onchain"
     metadata_files = [
         ("Explore21 Puell", base / "explore21" / "bitcoin-puell-multiple.metadata.json"),
@@ -153,9 +153,11 @@ def onchain_source_health():
             last_date = metadata.get("last_date_utc")
             retrieved = metadata.get("retrieved_at_utc")
             retrieval_dt = datetime.fromisoformat(retrieved.replace("Z", "+00:00")) if retrieved else None
-            obs_dt = datetime.fromisoformat(last_date).replace(tzinfo=timezone.utc) if last_date else None
+            if retrieval_dt is not None and retrieval_dt.tzinfo is None:
+                retrieval_dt = retrieval_dt.replace(tzinfo=timezone.utc)
+            obs_dt = pd.to_datetime(last_date, utc=True, errors="coerce") if last_date else None
             retrieval_age = (now - retrieval_dt).total_seconds() / 86400 if retrieval_dt else None
-            observation_age = (now.date() - obs_dt.date()).days if obs_dt else None
+            observation_age = (now.date() - obs_dt.date()).days if obs_dt is not None and not pd.isna(obs_dt) else None
             age_text = (
                 f"{retrieval_age:.1f}d retrieved / {observation_age}d data"
                 if retrieval_age is not None and observation_age is not None else "unknown"
@@ -163,7 +165,7 @@ def onchain_source_health():
             health = "FRESH" if retrieval_age is not None and observation_age is not None and retrieval_age <= 3 and observation_age <= 2 else "STALE"
             rows.append({
                 "Source": source,
-                "Latest observation": last_date or "—",
+                "Latest observation": obs_dt.date().isoformat() if obs_dt is not None and not pd.isna(obs_dt) else "—",
                 "Retrieved (UTC)": retrieval_dt.strftime("%Y-%m-%d %H:%M") if retrieval_dt else "—",
                 "Age": age_text,
                 "Health": health,
@@ -171,6 +173,52 @@ def onchain_source_health():
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             rows.append({"Source": source, "Latest observation": "—",
                         "Retrieved (UTC)": "—", "Age": "—", "Health": "METADATA ERROR"})
+    return rows
+
+
+def research10_input_health(raw_frame):
+    """Show the latest actual observation for each Research10 input and key dependency."""
+    if raw_frame is None or raw_frame.empty:
+        return [{"Input / dependency": "All six inputs", "Latest date": "—",
+                 "Age (days)": "—", "Source / note": "Raw research data unavailable",
+                 "Status": "MISSING"}]
+
+    now_date = datetime.now(timezone.utc).date()
+    specs = [
+        ("Puell Multiple", "puell_multiple_explore21", "Explore21"),
+        ("MVRV", "mvrv_explore21", "Explore21"),
+        ("MVRV Z-Score", "mvrv_z_score_explore21", "Explore21"),
+        ("Transaction fees (BTC)", "transaction_fees_btc_candidate", "Aethereal preferred; Coin Metrics fallback"),
+        ("Terminal Price ratio", "price_to_terminal_price_candidate", "Requires CDD + Coin Metrics price + supply"),
+        ("mCTC ratio", "mctc_ratio_candidate", "Requires continuous miner-revenue / ThermoCap inputs"),
+        ("Terminal Price — CDD input", "cdd_btc_days", "OBM baseline + validated Algoros extension"),
+        ("Terminal Price — BTC price input", "coinmetrics_price_usd", "Coin Metrics Community"),
+        ("Terminal Price — supply input", "coinmetrics_supply_btc", "Coin Metrics Community"),
+        ("mCTC — issuance input", "coinmetrics_issuance_usd", "Coin Metrics Community"),
+    ]
+    rows = []
+    for label, column, source in specs:
+        values = pd.to_numeric(raw_frame[column], errors="coerce") if column in raw_frame else pd.Series(dtype=float)
+        valid = values.dropna()
+        if valid.empty:
+            rows.append({"Input / dependency": label, "Latest date": "—",
+                         "Age (days)": "—", "Source / note": source,
+                         "Status": "MISSING"})
+            continue
+        latest = pd.Timestamp(valid.index.max())
+        if latest.tzinfo is None:
+            latest = latest.tz_localize("UTC")
+        else:
+            latest = latest.tz_convert("UTC")
+        age = (now_date - latest.date()).days
+        status = "CURRENT" if age <= 1 else ("LAGGING" if age <= 3 else "STALE")
+        note = source
+        if column == "transaction_fees_btc_candidate" and "transaction_fees_btc_source" in raw_frame:
+            source_values = raw_frame.loc[valid.index, "transaction_fees_btc_source"].dropna()
+            if not source_values.empty:
+                note = str(source_values.iloc[-1]) + " (latest available observation)"
+        rows.append({"Input / dependency": label, "Latest date": latest.date().isoformat(),
+                     "Age (days)": age, "Source / note": note, "Status": status})
     return rows
 
 
@@ -302,8 +350,11 @@ c4.metric(
 )
 st.caption("Completeness counts the six experimental composite inputs on the common latest source date. mCTC (miner cap / ThermoCap) is an extra candidate slider, not included in the six-input completeness count. Cards show each metric's own latest valid date. No missing values are carried forward.")
 with st.expander("Source freshness and acquisition health", expanded=False):
-    st.caption("Freshness is based on retrieval timestamp (≤3 days) and latest observation date (≤2 days). This reports local snapshot metadata, not a live provider probe.")
+    st.caption("Provider retrieval health is based on local retrieval metadata. Input coverage shows the latest actual non-missing observation used by Research10 and its dependencies. These are diagnostics, not live provider probes.")
+    st.markdown("**Provider retrieval status**")
     st.dataframe(onchain_source_health(), hide_index=True, use_container_width=True)
+    st.markdown("**Research10 input and dependency coverage**")
+    st.dataframe(research10_input_health(raw), hide_index=True, use_container_width=True)
 
 
 if load_error:
