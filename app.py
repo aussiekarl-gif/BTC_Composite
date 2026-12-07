@@ -240,6 +240,35 @@ button[data-testid="stSidebarCollapseButton"] {
   }
 }
 
+/* Touch-first layout: mobile browsers in desktop-site mode can report a
+   viewport wider than 1100px. A coarse pointer still identifies phones and
+   tablets, so stack Streamlit columns regardless of the reported viewport. */
+@media (pointer: coarse) {
+  [data-testid="stHorizontalBlock"] {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    gap: .75rem !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  [data-testid="stHorizontalBlock"] [data-testid="stMetric"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
 </style>
 """, unsafe_allow_html=True)
 
