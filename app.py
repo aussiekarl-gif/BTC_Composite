@@ -12,7 +12,7 @@ from engines.audit.bgeometrics_guard import (
 st.set_page_config(
     page_title="BTC Dynamic DCA",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 # Shared top chrome/theme fix. Applied before any engine widgets render.
