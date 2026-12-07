@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-07T01:15:04Z",
+  "generated_at_utc": "2026-12-07T10:20:15Z",
   "status": "complete",
   "method": "Research10 six-input equal-weight research composite; prior-only 1825-observation percentile; minimum 365 prior observations",
   "weights": {
@@ -15,20 +15,20 @@
     "puell_multiple": "2026-12-06",
     "mvrv": "2026-12-06",
     "mvrv_z_score": "2026-12-06",
-    "transaction_fees": "2026-12-05",
-    "terminal_price": "2026-12-05",
-    "mctc": "2026-12-05"
+    "transaction_fees": "2026-12-06",
+    "terminal_price": "2026-12-06",
+    "mctc": "2026-12-06"
   },
   "latest_raw_source_date": "2026-12-06",
   "latest_cdd_date": "2026-12-06",
-  "score_date": "2026-12-05",
-  "composite_risk": 0.10931506849315069,
+  "score_date": "2026-12-06",
+  "composite_risk": 0.08739726027397261,
   "component_risk": {
-    "puell_multiple": 0.0789041095890411,
-    "mvrv": 0.011506849315068493,
-    "mvrv_z_score": 0.002191780821917808,
-    "transaction_fees": 0.4849315068493151,
-    "terminal_price": 0.0,
-    "mctc": 0.07835616438356165
+    "puell_multiple": 0.12438356164383561,
+    "mvrv": 0.04547945205479452,
+    "mvrv_z_score": 0.03890410958904109,
+    "transaction_fees": 0.1978082191780822,
+    "terminal_price": 0.001095890410958904,
+    "mctc": 0.11671232876712329
   }
 }
