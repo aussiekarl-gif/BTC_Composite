@@ -187,3 +187,49 @@ def calculate_portfolio_entry_error(
         "provisional_reference":True,
         "measure":"BTC-equivalent weighted acquisition-price error; buys only.",
     }
+
+
+def latest_observed_cycle_bottom(btc_history, usd_per_aud, *, start_date="2024-04-20"):
+    """Return the latest verified post-peak daily BTC/AUD bottom and same-day USD price.
+
+    The bottom is the lowest observed BTC/AUD daily close after the highest
+    observed BTC/AUD daily close, using historical dated FX. It is an
+    observation, not a forecast. Missing/stale source data fails closed.
+    """
+    from engines.research.cycle_aud_price_levels import observed_aud_cycle_levels
+
+    if not isinstance(btc_history, pd.DataFrame) or btc_history.empty:
+        raise ValueError("BTC daily price history unavailable")
+    if "price" not in btc_history.columns:
+        raise ValueError("BTC daily history is missing its price column")
+    prices = pd.to_numeric(btc_history["price"], errors="coerce").dropna()
+    prices.index = pd.to_datetime(prices.index, utc=True).normalize()
+    prices = prices[~prices.index.duplicated(keep="last")].sort_index()
+    prices = prices.loc[pd.Timestamp(start_date, tz="UTC"):]
+    if prices.empty:
+        raise ValueError("No BTC price observations since the confirmed halving")
+
+    rates = _normalise_fx(usd_per_aud)
+    if rates.empty:
+        raise ValueError("Historical USD/AUD rates unavailable")
+    aud_per_usd = (1.0 / rates).rename("aud_per_usd")
+    levels = observed_aud_cycle_levels(
+        prices, aud_per_usd.to_frame(), start=start_date
+    )
+    bottom_date = pd.Timestamp(levels["cycle_bottom_date"], tz="UTC")
+    same_day = prices.loc[prices.index.normalize() == bottom_date.normalize()]
+    if same_day.empty:
+        raise ValueError("BTC/USD close for the observed AUD bottom date is unavailable")
+    bottom_usd = float(same_day.iloc[-1])
+    bottom_aud = float(levels["cycle_bottom_aud"])
+    if not (math.isfinite(bottom_usd) and bottom_usd > 0 and
+            math.isfinite(bottom_aud) and bottom_aud > 0):
+        raise ValueError("Invalid observed cycle-bottom price")
+    return {
+        "date": bottom_date.date().isoformat(),
+        "price_usd": bottom_usd,
+        "price_aud": bottom_aud,
+        "asof_date": levels["asof_date"],
+        "source": levels["source"],
+        "record_count": levels["record_count"],
+    }
