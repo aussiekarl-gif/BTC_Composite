@@ -33,7 +33,7 @@ def get_chart(chart_id: str, api_key: str) -> tuple[dict, list[dict]]:
     params = urlencode({"from": START, "granularity": "day", "limit": 10000})
     request = Request(
         BASE + chart_id + "?" + params,
-        headers={"X-API-Key": api_key, "Accept": "application/json",
+        headers={"X-API-Key": api_key, "Authorization": f"Bearer {api_key}", "Accept": "application/json",
                  "User-Agent": "BTC-Composite-Research10-validation/1.0"},
     )
     with urlopen(request, timeout=60) as response:
