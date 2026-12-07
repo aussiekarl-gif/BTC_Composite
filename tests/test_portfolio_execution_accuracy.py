@@ -6,6 +6,7 @@ import pandas as pd
 from engines.shared.portfolio_execution_accuracy import (
     calculate_portfolio_entry_error, fx_rate_asof,
     DEFAULT_REFERENCE_USD, DEFAULT_REFERENCE_DATE,
+    latest_observed_cycle_bottom,
 )
 
 
