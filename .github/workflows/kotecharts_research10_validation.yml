@@ -1,0 +1,43 @@
+name: Kote Charts Research10 validation only
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/kotecharts-validation]
+    paths:
+      - ".github/workflows/kotecharts_research10_validation.yml"
+      - "engines/research/kotecharts_validation.py"
+  schedule:
+    # Daily provider comparison only; never writes application data.
+    - cron: "35 15 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kotecharts-research10-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and compare Kote Charts research candidates
+        env:
+          KOTECHARTS_API: \${{ secrets.KOTECHARTS_API }}
+        run: python -m engines.research.kotecharts_validation
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotecharts-research10-validation
+          path: kotecharts_validation/
+          if-no-files-found: warn
+          retention-days: 30
