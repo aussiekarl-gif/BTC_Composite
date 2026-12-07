@@ -13,7 +13,7 @@ def load_health_function():
     tree = ast.parse(APP.read_text(encoding="utf-8"))
     node = next(item for item in tree.body if isinstance(item, ast.FunctionDef)
                 and item.name == "research10_input_health")
-    namespace = {"pd": pd, "datetime": datetime, "timezone": datetime.timezone}
+    namespace = {"pd": pd, "datetime": datetime.datetime, "timezone": datetime.timezone}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(APP), "exec"), namespace)
     return namespace[node.name]
 
