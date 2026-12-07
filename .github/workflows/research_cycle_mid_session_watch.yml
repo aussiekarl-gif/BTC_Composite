@@ -6,8 +6,6 @@ on:
       - 'engines/research/cycle_mid_session_signal_tape.py'
       - 'engines/research/cycle_mid_session_window_gate.py'
       - 'tests/test_cycle_mid_session_window_gate.py'
-      - 'engines/research/cycle_mid_session_window_gate.py'
-      - 'tests/test_cycle_mid_session_window_gate.py'
       - 'tests/test_cycle_mid_session_signal_tape.py'
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
@@ -15,12 +13,12 @@ on:
       - 'engines/research/cycle_mid_session_run_audit.py'
       - 'tests/test_cycle_mid_session_run_audit.py'
       - '.github/workflows/research_cycle_mid_session_watch.yml'
-      - 'engines/research/cycle_mid_session_window_gate.py'
-      - 'tests/test_cycle_mid_session_window_gate.py'
   push:
     branches: [main]
     paths:
       - 'engines/research/cycle_mid_session_signal_tape.py'
+      - 'engines/research/cycle_mid_session_window_gate.py'
+      - 'tests/test_cycle_mid_session_window_gate.py'
       - 'tests/test_cycle_mid_session_signal_tape.py'
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
