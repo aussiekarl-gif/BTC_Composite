@@ -145,28 +145,35 @@ def main():
     cumulative_thermocap = 0.0
     previous = None
     market_age = 0
+    terminal_history_complete = True
+    thermocap_history_complete = True
     for day in all_days:
         row = candidate[day]
         complete_terminal = all(row[k] is not None for k in
                                 ("cdd_btc_days", "price_usd", "supply_btc"))
         complete_thermo = row["miner_revenue_usd"] is not None and row["supply_btc"] is not None and row["price_usd"] is not None
-        if previous is None or (date.fromisoformat(day)-date.fromisoformat(previous)).days != 1:
-            # Never bridge a missing date: reset cumulative series and flag the segment.
-            cumulative_vdd = 0.0
-            cumulative_thermocap = 0.0
-            market_age = 0
-        if complete_terminal:
-            market_age += 1
+        if previous is not None and (date.fromisoformat(day)-date.fromisoformat(previous)).days != 1:
+            # A gap invalidates cumulative values permanently; never restart history mid-series.
+            terminal_history_complete = False
+            thermocap_history_complete = False
+        market_age = (date.fromisoformat(day)-date.fromisoformat(START)).days + 1
+        if not complete_terminal:
+            terminal_history_complete = False
+        if terminal_history_complete:
             cumulative_vdd += row["cdd_btc_days"] * row["price_usd"]
             terminal = 21.0 * cumulative_vdd / (market_age * row["supply_btc"])
             row["price_to_terminal_price"] = row["price_usd"] / terminal if terminal else None
         else:
             row["price_to_terminal_price"] = None
-        if complete_thermo:
+        if not complete_thermo:
+            thermocap_history_complete = False
+        if thermocap_history_complete:
             cumulative_thermocap += row["miner_revenue_usd"]
             market_cap = row["price_usd"] * row["supply_btc"]
+            row["thermocap_usd"] = cumulative_thermocap
             row["mctc_ratio"] = market_cap / cumulative_thermocap if cumulative_thermocap else None
         else:
+            row["thermocap_usd"] = None
             row["mctc_ratio"] = None
         previous = day
 
@@ -181,17 +188,19 @@ def main():
     kote_cdd = {d: {"value": r["cdd_btc_days"]} for d,r in candidate.items()}
     kote_price = {d: {"value": r["price_usd"]} for d,r in candidate.items()}
     kote_supply = {d: {"value": r["supply_btc"]} for d,r in candidate.items()}
+    kote_thermocap = {d: {"value": r.get("thermocap_usd")} for d,r in candidate.items()}
     comparisons = {
         "fees_vs_aethereal": compare(kote_fee, aethereal, "value", "fees_btc"),
         "cdd_vs_open_bitcoin_metrics": compare(kote_cdd, obm, "value", "cdd_btc_days"),
         "price_vs_coinmetrics": compare(kote_price, coin, "value", "PriceUSD"),
         "supply_vs_coinmetrics": compare(kote_supply, coin, "value", "SplyCur"),
+        "thermocap_vs_coinmetrics": compare(kote_thermocap, coin, "value", "RevAllTimeUSD"),
     }
 
     # Export derived daily candidates for independent offline review.
     out_csv = OUT / "kotecharts_research10_candidates.csv"
     columns = ["date_utc", "fees_btc", "cdd_btc_days", "price_usd", "supply_btc",
-               "miner_revenue_usd", "price_to_terminal_price", "mctc_ratio"]
+               "miner_revenue_usd", "thermocap_usd", "price_to_terminal_price", "mctc_ratio"]
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()
@@ -213,7 +222,7 @@ def main():
             "No Production or Research10 application files were modified.",
             "No risk scores were calculated and no provider was promoted.",
             "Terminal price and MCTC are exploratory reconstructions; compare formulas and history before use.",
-            "A missing date resets the cumulative derived series rather than being filled.",
+            "Any missing date invalidates subsequent cumulative terminal-price and thermocap values; history is never restarted mid-series.",
         ],
     }
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False)+"\n", encoding="utf-8")
