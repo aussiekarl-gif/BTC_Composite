@@ -46,7 +46,7 @@ class MidSessionWorkflowSchedulingTests(unittest.TestCase):
         self.assertIn("cycle_microstructure_mid_session_backup --is-window",guard)
         self.assertIn("cycle_mid_session_window_gate --max-wait-seconds 300",guard)
         self.assertIn('SCHEDULE_CRON: ${{ github.event.schedule }}',guard)
-        self.assertIn('SCHEDULE_CRON} = "55 0 * * 1-5"',guard)
+        self.assertIn('"${SCHEDULE_CRON}" = "55 0 * * 1-5"',guard)
         self.assertIn('echo "eligible=false" >> "$GITHUB_OUTPUT"',guard)
         self.assertNotIn("pip install",guard)
         self.assertNotIn("fetch_",guard)
