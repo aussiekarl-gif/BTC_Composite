@@ -179,23 +179,37 @@ button[data-testid="stSidebarCollapseButton"] {
   h2 { font-size: clamp(1.3rem, 6vw, 1.65rem) !important; overflow-wrap: anywhere; }
 }
 
-/* Streamlit may expose a ~980px layout viewport on Android when the browser
-   requests desktop rendering. Handle that viewport too, and never ellipsize
-   financial KPI numbers. These rules are presentation-only. */
+/* Streamlit's column wrapper can retain desktop flex sizing on mobile
+   (especially when Android reports a desktop-sized layout viewport). Switch
+   the wrapper to a real one-column grid instead of relying on flex-basis:
+   100%, which can be defeated by Streamlit's inline column widths. */
 @media (max-width: 1100px) {
   [data-testid="stHorizontalBlock"] {
-    flex-wrap: wrap !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
     align-items: stretch !important;
-  }
-  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
-  [data-testid="stHorizontalBlock"] > div[data-testid="column"] {
-    flex: 1 1 100% !important;
-    flex-grow: 1 !important;
-    flex-shrink: 1 !important;
-    flex-basis: 100% !important;
+    gap: .75rem !important;
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div,
+  [data-testid="stHorizontalBlock"] > div[data-testid="column"] > div {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   [data-testid="stMetric"] {
     width: 100% !important;
