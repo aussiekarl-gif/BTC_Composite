@@ -5,11 +5,11 @@
   "source_csv_url": "https://charts.explore21.com/data/bitcoin-puell-multiple.csv",
   "method_version": 1,
   "license": "CC BY 4.0",
-  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-puell-multiple, accessed 2026-12-06",
-  "retrieved_at_utc": "2026-12-06T23:01:04.400911+00:00",
+  "attribution": "Explore21 Charts, https://charts.explore21.com/bitcoin-puell-multiple, accessed 2026-12-07",
+  "retrieved_at_utc": "2026-12-07T01:14:55.092115+00:00",
   "first_date_utc": "2012-08-16",
-  "last_date_utc": "2026-12-05",
-  "observations": 5225,
+  "last_date_utc": "2026-12-06",
+  "observations": 5226,
   "columns": [
     "puell_multiple",
     "issuance_btc",
@@ -24,6 +24,6 @@
     "issuance_usd_365d_avg": 0,
     "btc_close_usd": 0
   },
-  "sha256_csv": "f7206458e3c7adbbd24d9b91b414055050c334fc4df1abbe7606a8359e3a7ee7",
+  "sha256_csv": "3d1c8c1c2fddd1c0a1ebec0c143fab7d5037e111dde4ccffbe1d19e7fc01b152",
   "historical_vintage_note": "Explore21's published point-in-time vintages begin 2026-11-18; earlier historical rows are not verified historical vintages."
 }
