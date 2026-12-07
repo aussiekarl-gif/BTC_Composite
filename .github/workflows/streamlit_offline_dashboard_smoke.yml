@@ -27,6 +27,8 @@ on:
       - 'engines/shared/model_settings_store.py'
       - 'engines/production/production_app.py'
       - 'engines/research/research_app.py'
+      - 'engines/research/cowen_onchain_risk_app.py'
+      - 'tests/test_research10_input_health.py'
       - 'tests/test_v59_risk_ui_acceptance.py'
       - '.github/workflows/streamlit_offline_dashboard_smoke.yml'
   workflow_dispatch:
@@ -55,6 +57,8 @@ jobs:
           python -m py_compile app.py engines/research/cycle_trading_app.py engines/research/cowen_onchain_risk_app.py engines/shared/portfolio_buy_tables.py
           python -m py_compile engines/production/production_app.py engines/research/research_app.py
           python -m py_compile tests/test_streamlit_offline_ui_smoke.py
+      - name: Run Research10 input freshness diagnostics tests
+        run: python -m unittest discover -s tests -p 'test_research10_input_health.py' -v
       - name: Run REAL launcher AppTest with synthetic BTC and offline personal ledger
         run: python -m unittest discover -s tests -p 'test_streamlit_offline_ui_smoke.py' -v
       - name: Test REAL V5.9 Research page with synthetic price and missing private ledger
