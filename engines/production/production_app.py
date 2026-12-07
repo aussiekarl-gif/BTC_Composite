@@ -1798,7 +1798,7 @@ elif mode == "My Portfolio":
     # References/metrics are session-only, NOT part of shared portfolio writes.
     st.subheader("2026 Cycle Entry Accuracy")
     st.caption(
-        "Compare your BTC-equivalent weighted average purchase price with a "
+        "Compare each purchase with the latest automatically observed post-peak cycle bottom. "
         "provisional cycle bottom. This includes each purchase's brokerage and "
         "uses the purchase-date FX rate for USD comparisons. Your 2026 orders "
         "are loaded from My Portfolio; research-model trades are excluded."
@@ -1868,6 +1868,10 @@ elif mode == "My Portfolio":
         if portfolio_ref_price is not None
         else {
             "weighted_average_in_reference_currency": None,
+            "weighted_average_aud": None,
+            "btc_equivalent": 0.0,
+            "reference_currency": portfolio_ref_currency,
+            "reference_bottom": None,
             "error_pct": None,
             "per_transaction_error_pct": [None] * len(clean),
             "purchase_rows": 0,
@@ -1900,7 +1904,7 @@ elif mode == "My Portfolio":
         "Average buy error vs cycle bottom",
         "n/a" if entry_error_pct is None else f"{entry_error_pct:+.2f}%",
         help="100 × (BTC-equivalent weighted average entry price / "
-             "provisional reference bottom − 1). Negative means the "
+             "automatically observed reference bottom − 1). Negative means the "
              "reference is above your average entry; it is not clamped to zero.",
     )
     acc3.metric(
