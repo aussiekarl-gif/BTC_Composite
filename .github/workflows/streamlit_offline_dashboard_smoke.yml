@@ -14,6 +14,7 @@ on:
       - 'tests/test_shared_portfolio_buy_tables.py'
       - 'engines/production/production_app.py'
       - 'engines/research/research_app.py'
+      - 'engines/research/cowen_onchain_risk_app.py'
       - 'tests/test_v59_risk_ui_acceptance.py'
       - 'tests/test_shared_portfolio_buy_tables.py'
   pull_request:
