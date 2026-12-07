@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'engines/research/cycle_mid_session_signal_tape.py'
+      - 'engines/research/cycle_mid_session_window_gate.py'
+      - 'tests/test_cycle_mid_session_window_gate.py'
       - 'tests/test_cycle_mid_session_signal_tape.py'
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
@@ -15,6 +17,8 @@ on:
     branches: [main]
     paths:
       - 'engines/research/cycle_mid_session_signal_tape.py'
+      - 'engines/research/cycle_mid_session_window_gate.py'
+      - 'tests/test_cycle_mid_session_window_gate.py'
       - 'tests/test_cycle_mid_session_signal_tape.py'
       - 'engines/research/cycle_mid_session_capture_health.py'
       - 'tests/test_cycle_mid_session_capture_health.py'
@@ -26,7 +30,10 @@ on:
   schedule:
     # Earlier weekday attempts hedge GitHub queue delays:
     # 00:17 UTC = 11:17 Sydney AEDT / 10:17 Sydney AEST; 01:17 UTC = 12:17 AEDT / 11:17 AEST.
-    # The second attempt is within the actual window in both seasons; first-start wins
+    # 00:55 UTC adds a bounded fifth-minute hedge: 11:55 AEDT / 10:55 AEST.
+    # In AEST only, that one attempt waits at most 5 minutes for the strict 11:00 open.
+    # The original two attempts and actual 11:00-15:00 receipt-time gate remain unchanged.
+    # The second original attempt is within the actual window in both seasons; first-start wins
     # and the actual Sydney 11:00-15:00 gate still controls any provider request.
     # Already-saved Sydney dates are NOT refreshed or duplicated.
     # Delay hedge: 23:15 UTC Sunday-Thursday is 10:15 Sydney AEDT
@@ -35,6 +42,7 @@ on:
     # If GitHub queues for several hours, this may land 11am-3pm.
     - cron: '15 23 * * 0-4'
     - cron: '17 0,1 * * 1-5'
+    - cron: '55 0 * * 1-5'
 
 permissions:
   contents: write
@@ -58,11 +66,19 @@ jobs:
       - name: Check ACTUAL Sydney collection window before public feed or expensive tests
         id: capture_window
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          SCHEDULE_CRON: ${{ github.event.schedule }}
         shell: bash
         run: |
           mkdir -p artifacts/mid_session_capture
-          # stdlib-only time check, no external BTC provider or pandas.
-          if python -m engines.research.cycle_microstructure_mid_session_backup --is-window > artifacts/mid_session_capture/actual_window_gate.json; then
+          # Only the 00:55 UTC hedge may wait, and then for at most 300 seconds.
+          # Every other trigger keeps the original immediate strict-time gate.
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && [ "${SCHEDULE_CRON}" = "55 0 * * 1-5" ]; then
+            gate=(python -m engines.research.cycle_mid_session_window_gate --max-wait-seconds 300)
+          else
+            gate=(python -m engines.research.cycle_microstructure_mid_session_backup --is-window)
+          fi
+          if "${gate[@]}" > artifacts/mid_session_capture/actual_window_gate.json; then
             echo "eligible=true" >> "$GITHUB_OUTPUT"
           else
             echo "eligible=false" >> "$GITHUB_OUTPUT"
@@ -126,6 +142,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'push' || steps.prospective_capture.outcome == 'success'
         run: |
           python -m unittest discover -s tests -p 'test_cycle_mid_session_capture_workflow_priority.py' -v
+          python -m unittest discover -s tests -p 'test_cycle_mid_session_window_gate.py' -v
           python -m py_compile engines/research/cycle_mid_session_signal_tape.py
           python -m unittest discover -s tests -p 'test_cycle_mid_session_signal_tape.py' -v
           python -m unittest discover -s tests -p 'test_cycle_mid_session_capture_health.py' -v
