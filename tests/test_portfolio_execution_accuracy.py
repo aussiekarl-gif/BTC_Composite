@@ -6,6 +6,7 @@ import pandas as pd
 from engines.shared.portfolio_execution_accuracy import (
     calculate_portfolio_entry_error, fx_rate_asof,
     DEFAULT_REFERENCE_USD, DEFAULT_REFERENCE_DATE,
+    latest_observed_cycle_bottom,
 )
 
 
@@ -112,6 +113,23 @@ class PortfolioExecutionErrorTests(unittest.TestCase):
                                              reference_currency="EUR")
         with self.assertRaises(ValueError):
             calculate_portfolio_entry_error(example_rows(),reference_price=0)
+
+
+    def test_latest_observed_bottom_uses_post_peak_aud_low_and_same_day_usd(self):
+        dates = pd.date_range("2024-04-20", periods=4, freq="D", tz="UTC")
+        prices = pd.DataFrame({"price": [80000., 100000., 50000., 55000.]},
+                              index=dates)
+        usd_per_aud = pd.Series([.7, .7, .7, .7], index=dates)
+        bottom = latest_observed_cycle_bottom(prices, usd_per_aud)
+        self.assertEqual(bottom["date"], "2024-04-22")
+        self.assertAlmostEqual(bottom["price_usd"], 50000.)
+        self.assertAlmostEqual(bottom["price_aud"], 50000. / .7)
+
+    def test_latest_observed_bottom_fails_closed_without_valid_fx(self):
+        dates = pd.date_range("2024-04-20", periods=3, freq="D", tz="UTC")
+        prices = pd.DataFrame({"price": [80000., 100000., 50000.]}, index=dates)
+        with self.assertRaises(ValueError):
+            latest_observed_cycle_bottom(prices, None)
 
 
 if __name__=="__main__":

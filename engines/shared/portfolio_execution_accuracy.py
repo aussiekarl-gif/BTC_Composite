@@ -187,3 +187,68 @@ def calculate_portfolio_entry_error(
         "provisional_reference":True,
         "measure":"BTC-equivalent weighted acquisition-price error; buys only.",
     }
+
+
+def latest_observed_cycle_bottom(btc_history, usd_per_aud, *, start_date="2024-04-20"):
+    """Return the lowest observed post-peak daily BTC/AUD close and same-day USD price.
+
+    Mirrors Cycle Trading's definition without importing its dashboard dependency
+    tree. Uses historical daily BTC/USD closes and dated USD-per-AUD FX, never
+    future FX. Missing/stale observations fail closed.
+    """
+    if not isinstance(btc_history, pd.DataFrame) or btc_history.empty:
+        raise ValueError("BTC daily price history unavailable")
+    if "price" not in btc_history.columns:
+        raise ValueError("BTC daily history is missing its price column")
+
+    prices = pd.to_numeric(btc_history["price"], errors="coerce").dropna().copy()
+    prices.index = pd.to_datetime(prices.index, utc=True, errors="coerce")
+    prices = prices[prices.index.notna()]
+    prices.index = prices.index.normalize()
+    prices = prices[~prices.index.duplicated(keep="last")].sort_index()
+    start = pd.Timestamp(start_date, tz="UTC")
+    prices = prices.loc[start:]
+    if len(prices) < 2:
+        raise ValueError("Insufficient observed BTC price history since the halving")
+
+    rates = _normalise_fx(usd_per_aud)
+    if rates.empty:
+        raise ValueError("Historical USD/AUD rates unavailable")
+    # Cycle Trading accepts only an FX observation no more than five calendar
+    # days old for each BTC close.
+    rates.index = pd.to_datetime(rates.index, utc=True).normalize()
+    aligned = rates.reindex(prices.index, method="ffill")
+    fx_dates = pd.Series(rates.index, index=rates.index).reindex(
+        prices.index, method="ffill"
+    )
+    if aligned.isna().any() or fx_dates.isna().any():
+        raise ValueError("Missing historical USD/AUD before cycle BTC price")
+    lag = (prices.index.to_series(index=prices.index) - fx_dates).dt.days
+    if lag.gt(5).any() or lag.lt(0).any():
+        raise ValueError("Stale or future USD/AUD rates in cycle observations")
+
+    # USD-per-AUD is inverted to obtain AUD per USD, as in Cycle Trading.
+    aud_prices = prices.mul(aligned.rdiv(1.0))
+    if aud_prices.isna().any() or not (aud_prices > 0).all():
+        raise ValueError("Invalid calculated historical BTC/AUD closes")
+    peak_date = aud_prices.idxmax()
+    post_peak = aud_prices.loc[peak_date:]
+    if len(post_peak) < 2:
+        raise ValueError("No recorded period after observed cycle peak")
+    bottom_date = post_peak.idxmin()
+    bottom_aud = float(post_peak.loc[bottom_date])
+    if bottom_aud >= float(aud_prices.loc[peak_date]):
+        raise ValueError("No lower observed trough after the cycle peak")
+
+    bottom_usd = float(prices.loc[bottom_date])
+    if not (math.isfinite(bottom_usd) and bottom_usd > 0 and
+            math.isfinite(bottom_aud) and bottom_aud > 0):
+        raise ValueError("Invalid observed cycle-bottom price")
+    return {
+        "date": bottom_date.date().isoformat(),
+        "price_usd": bottom_usd,
+        "price_aud": bottom_aud,
+        "asof_date": prices.index[-1].date().isoformat(),
+        "source": "Daily BTC/USD closes × same-date-or-prior Frankfurter USD→AUD rate",
+        "record_count": len(aud_prices),
+    }

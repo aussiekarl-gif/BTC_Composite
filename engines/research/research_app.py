@@ -33,7 +33,7 @@ from engines.shared.portfolio_buy_tables import (
 )
 from engines.shared.risk_ladder_chart import risk_ladder_chart_labels
 from engines.shared.portfolio_execution_accuracy import (
-    calculate_portfolio_entry_error, DEFAULT_REFERENCE_USD, DEFAULT_REFERENCE_DATE,
+    calculate_portfolio_entry_error, latest_observed_cycle_bottom,
 )
 from engines.research.cycle_backtest import (
     simulate_buy_and_hold_benchmark,
@@ -45,6 +45,16 @@ from engines.research.cycle_backtest import (
 # Preserve the historical UI namespace so the unchanged Streamlit UI behaves
 # exactly as before, including helpers whose names begin with an underscore.
 globals().update({k: v for k, v in vars(_model).items() if not k.startswith("__")})
+
+@st.cache_data(ttl=60 * 60, show_spinner=False)
+def _automatic_portfolio_cycle_bottom():
+    """Use the same verified post-peak daily BTC/AUD low as Cycle Trading."""
+    start = dt.date(2024, 4, 20)
+    end = dt.datetime.now(dt.timezone.utc).date()
+    prices = fetch_btc_history(start, end)
+    fx = fetch_aud_usd_rates(start, end)
+    return latest_observed_cycle_bottom(prices, fx, start_date=start.isoformat())
+
 
 # ================================================================
 # Streamlit UI
@@ -2561,16 +2571,10 @@ elif mode == "My Portfolio":
     # References/metrics are session-only, NOT part of shared portfolio writes.
     st.subheader("2026 Cycle Entry Accuracy")
     st.caption(
-        "Compare your BTC-equivalent weighted average purchase price with a "
+        "Compare each purchase with the latest automatically observed post-peak cycle bottom. "
         "provisional cycle bottom. This includes each purchase's brokerage and "
         "uses the purchase-date FX rate for USD comparisons. Your 2026 orders "
         "are loaded from My Portfolio; research-model trades are excluded."
-    )
-    st.caption(
-        f"Working low supplied by you: **US${DEFAULT_REFERENCE_USD:,.0f} on "
-        f"{DEFAULT_REFERENCE_DATE.strftime('%d %B %Y')}**. This is the "
-        "lowest observed cycle price used for tracking so far, not proof "
-        "that a future lower bottom cannot occur."
     )
     ref_left, ref_right = st.columns(2)
     with ref_left:
@@ -2579,31 +2583,36 @@ elif mode == "My Portfolio":
             options=["USD", "AUD"],
             index=0,
             key="portfolio_cycle_bottom_currency",
-            help="The 30 June 2026 reference was quoted in USD; "
-                 "portfolio purchases are recorded in AUD.",
+            help="Automatically tracks the latest observed post-peak BTC/AUD daily close.",
         )
-    with ref_right:
-        portfolio_ref_price = st.number_input(
-            f"Provisional 2026 BTC cycle bottom ({portfolio_ref_currency}/BTC)",
-            min_value=1.0,
-            value=(DEFAULT_REFERENCE_USD
-                   if portfolio_ref_currency == "USD" else 58000.0),
-            step=1000.0,
-            format="%.2f",
-            # New USD session key prevents an earlier unedited 58,000
-            # widget state from overriding the corrected default.
-            key=("portfolio_cycle_bottom_usd_20260630_57717"
-                 if portfolio_ref_currency == "USD"
-                 else "portfolio_cycle_bottom_aud"),
-            help=("US$57,717 on 30 June 2026 is your provisional reference. "
-                  "If AUD is selected, enter an independently determined "
-                  "AUD/BTC bottom; USD and AUD prices are not interchangeable."),
+    try:
+        portfolio_auto_bottom = _automatic_portfolio_cycle_bottom()
+        portfolio_ref_price = float(
+            portfolio_auto_bottom["price_usd"] if portfolio_ref_currency == "USD"
+            else portfolio_auto_bottom["price_aud"]
         )
-    if portfolio_ref_currency == "AUD":
-        st.info(
-            "The A$ reference is an editable placeholder. Enter the "
-            "BTC/AUD price at the June 30 low (or another AUD low) "
-            "rather than using the US$57,717 figure directly."
+        with ref_right:
+            st.metric(
+                f"Latest observed cycle bottom ({portfolio_ref_currency}/BTC)",
+                f"{portfolio_ref_currency} {portfolio_ref_price:,.2f}",
+                help=f"Observed daily close on {portfolio_auto_bottom['date']}; data through {portfolio_auto_bottom['asof_date']}. Automatically updates when a lower post-peak daily close is observed.",
+            )
+        st.caption(
+            f"Automatically tracked post-peak low: {portfolio_auto_bottom['date']}. "
+            "This is the lowest observed daily BTC/AUD close after the cycle peak, "
+            "not a prediction that the final cycle bottom is in."
+        )
+        portfolio_bottom_error = None
+    except Exception as exc:
+        portfolio_auto_bottom = None
+        portfolio_ref_price = None
+        portfolio_bottom_error = f"{type(exc).__name__}: {exc}"
+        with ref_right:
+            st.metric(f"Latest observed cycle bottom ({portfolio_ref_currency}/BTC)", "Unavailable")
+        st.warning(
+            "Entry-error percentages are unavailable because the automatic "
+            "cycle-bottom feed could not be verified. No stale or manual "
+            f"reference is substituted. Details: {portfolio_bottom_error}"
         )
 
     portfolio_entry_fx = None
@@ -2622,11 +2631,26 @@ elif mode == "My Portfolio":
             except Exception as exc:
                 st.warning(f"Could not look up historical AUD/USD rates: {exc}")
 
-    portfolio_accuracy = calculate_portfolio_entry_error(
-        clean,
-        reference_price=portfolio_ref_price,
-        reference_currency=portfolio_ref_currency,
-        usd_per_aud=portfolio_entry_fx,
+    portfolio_accuracy = (
+        calculate_portfolio_entry_error(
+            clean,
+            reference_price=portfolio_ref_price,
+            reference_currency=portfolio_ref_currency,
+            usd_per_aud=portfolio_entry_fx,
+        )
+        if portfolio_ref_price is not None
+        else {
+            "weighted_average_in_reference_currency": None,
+            "weighted_average_aud": None,
+            "btc_equivalent": 0.0,
+            "reference_currency": portfolio_ref_currency,
+            "reference_bottom": None,
+            "error_pct": None,
+            "per_transaction_error_pct": [None] * len(clean),
+            "purchase_rows": 0,
+            "issues": ["Automatic observed cycle-bottom reference unavailable."],
+            "excluded_pre2026_rows": 0,
+        }
     )
     # The app populates five sample/starter purchases when there is no
     # actual saved ledger. Never advertise their execution error as REAL.
@@ -2653,7 +2677,7 @@ elif mode == "My Portfolio":
         "Average buy error vs cycle bottom",
         "n/a" if entry_error_pct is None else f"{entry_error_pct:+.2f}%",
         help="100 × (BTC-equivalent weighted average entry price / "
-             "provisional reference bottom − 1). Negative means the "
+             "automatically observed reference bottom − 1). Negative means the "
              "reference is above your average entry; it is not clamped to zero.",
     )
     acc3.metric(
