@@ -19,6 +19,7 @@ on:
       - 'engines/research/forward_ibit_first_session_acceptance.py'
       - 'tests/test_forward_ibit_first_session_acceptance.py'
       - 'tests/test_forward_ibit_matched_benchmark.py'
+      - 'tests/test_forward_ibit_benchmark_workflow.py'
       - '.github/workflows/research_forward_ibit_matched_benchmark.yml'
   workflow_dispatch:
   schedule:
