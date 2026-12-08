@@ -1,9 +1,9 @@
 {
   "status": "RESEARCH_ONLY_FORWARD_OBSERVATION",
-  "observations": 7,
-  "last_score_date": "2026-12-06",
+  "observations": 8,
+  "last_score_date": "2026-12-07",
   "new_day_appended": true,
-  "current_capture_score_date": "2026-12-06",
+  "current_capture_score_date": "2026-12-07",
   "score_revision_protection": "ENABLED",
   "future_market_outcomes_recorded": false,
   "no_orders_or_production_changes": true
