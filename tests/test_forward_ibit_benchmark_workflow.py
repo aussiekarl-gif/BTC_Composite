@@ -24,7 +24,10 @@ class ForwardIbitBenchmarkWorkflowTests(unittest.TestCase):
 
     def test_workflow_runs_this_regression_test_on_pr_and_main_push(self):
         y = WORKFLOW.read_text(encoding="utf-8")
-        self.assertGreaterEqual(y.count("'tests/test_forward_ibit_benchmark_workflow.py'"), 2)
+        pull = y[y.index("  pull_request:"):y.index("  push:")]
+        push = y[y.index("  push:"):y.index("  workflow_dispatch:")]
+        self.assertIn("'tests/test_forward_ibit_benchmark_workflow.py'", pull)
+        self.assertIn("'tests/test_forward_ibit_benchmark_workflow.py'", push)
         self.assertIn("python -m unittest discover -s tests -p 'test_forward_ibit_benchmark_workflow.py' -v", y)
 
 
