@@ -12,6 +12,7 @@ on:
       - 'tests/test_cycle_mid_session_capture_workflow_priority.py'
       - 'engines/research/cycle_mid_session_run_audit.py'
       - 'tests/test_cycle_mid_session_run_audit.py'
+      - 'tests/test_asx_ibit_postclose_paired_backup.py'
       - '.github/workflows/research_cycle_mid_session_watch.yml'
   push:
     branches: [main]
@@ -25,6 +26,7 @@ on:
       - 'tests/test_cycle_mid_session_capture_workflow_priority.py'
       - 'engines/research/cycle_mid_session_run_audit.py'
       - 'tests/test_cycle_mid_session_run_audit.py'
+      - 'tests/test_asx_ibit_postclose_paired_backup.py'
       - '.github/workflows/research_cycle_mid_session_watch.yml'
   workflow_dispatch:
   schedule:
@@ -148,6 +150,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_cycle_mid_session_capture_health.py' -v
           python -m py_compile engines/research/cycle_mid_session_run_audit.py
           python -m unittest discover -s tests -p 'test_cycle_mid_session_run_audit.py' -v
+          python -m unittest discover -s tests -p 'test_asx_ibit_postclose_paired_backup.py' -v
           python -m unittest discover -s tests -p 'test_cycle_trading_pct_allocation.py' -v
           python -m unittest discover -s tests -p 'test_shared_cycle_live_completed_utc.py' -v
           python -m engines.research.cycle_mid_session_signal_tape --self-check-only
@@ -245,5 +248,95 @@ jobs:
         with:
           name: cycle-mid-session-actual-run-coverage-audit
           path: artifacts/mid_session_capture/run_coverage_audit.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Optional same-day Sydney ASX:IBIT post-close fallback (paper only; existing schedule)
+        # Delayed mid-session jobs can land after the ASX close but before
+        # Sydney midnight. Reuse the already-tested strict same-day helper;
+        # no new cron, no BTC signal change, no backfill and no notification.
+        # This is independent of the 11:00-15:00 BTC mid-session gate above.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'schedule' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out='artifacts/asx_ibit_postclose_mid_session_fallback'
+          mkdir -p "$out"
+          if ! python -m engines.research.asx_ibit_postclose_paired_backup --is-window > "$out/actual_time_gate.json"; then
+            echo '::notice::Outside actual post-close Sydney window; no Yahoo request or source write.'
+            exit 0
+          fi
+          if ! python -m pip install 'requests>=2.31' > "$out/dependencies.log" 2>&1; then
+            echo '::warning::Optional ASX fallback dependency install failed; no source change.'
+            exit 0
+          fi
+          if ! python -m engines.research.asx_ibit_postclose_paired_backup --report "$out/capture_status.json" > "$out/capture_log.txt" 2>&1; then
+            cat "$out/capture_log.txt"
+            echo '::warning::Optional same-day ASX source attempt failed; no backfill.'
+            exit 0
+          fi
+          cat "$out/capture_log.txt"
+          # Distinguish a harmless ineligible/missing-provider attempt from
+          # an unsafe side effect. Only a new, validated first-writer row may
+          # proceed to publication.
+          set +e
+          python - "$out/capture_status.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1],encoding='utf-8'))
+          if r.get('broker_orders') or r.get('ntfy_sent') or r.get('portfolio_writes'):
+              raise SystemExit('Unsafe research-only side effect')
+          if not (r.get('status')=='captured' and r.get('wrote_close') is True
+                  and r.get('not_broker_executable') is True):
+              print('No new verified same-Sydney-session ASX close; do not publish.')
+              raise SystemExit(2)
+          PY
+          check=$?
+          set -e
+          if [ "$check" -eq 2 ]; then
+            exit 0
+          elif [ "$check" -ne 0 ]; then
+            exit "$check"
+          fi
+          path='data/research_forward_validation/asx_ibit_closes_forward.csv'
+          if ! git show "HEAD:$path" > "$out/checkout_source.csv" 2>/dev/null; then
+            : > "$out/checkout_source.csv"
+          fi
+          if ! git fetch origin main > "$out/git_fetch.log" 2>&1; then
+            echo '::warning::Cannot verify latest immutable ASX source; skip publication.'
+            exit 0
+          fi
+          if ! git show "origin/main:$path" > "$out/latest_remote_source.csv" 2>/dev/null; then
+            : > "$out/latest_remote_source.csv"
+          fi
+          if ! cmp -s "$out/checkout_source.csv" "$out/latest_remote_source.csv"; then
+            echo '::notice::Another collector published first; preserve its immutable ASX row.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$path"
+          if git diff --cached --quiet; then
+            echo '::notice::No new ASX close to publish; existing source unchanged.'
+            exit 0
+          fi
+          if ! git commit -m 'Research same-session ASX:IBIT close from delayed mid-session workflow [skip ci]' > "$out/git_commit.log" 2>&1; then
+            echo '::warning::Optional ASX commit failed; BTC research remains unaffected.'
+            exit 0
+          fi
+          if ! git rebase origin/main > "$out/git_rebase.log" 2>&1; then
+            echo '::warning::Remote ASX source changed concurrently; skip rather than overwrite.'
+            exit 0
+          fi
+          if ! git push origin HEAD:main > "$out/git_push.log" 2>&1; then
+            echo '::warning::Optional ASX publication did not complete; no fill inferred.'
+            exit 0
+          fi
+          echo '::notice::Genuine same-Sydney-session ASX:IBIT AUD indicative close published; no orders or notifications.'
+      - name: Retain optional mid-session ASX post-close attempt diagnostics
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: optional-asx-postclose-from-mid-session-workflow
+          path: artifacts/asx_ibit_postclose_mid_session_fallback/
           if-no-files-found: ignore
           retention-days: 30
