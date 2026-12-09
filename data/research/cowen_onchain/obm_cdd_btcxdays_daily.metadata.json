@@ -8,7 +8,7 @@
   "frequency": "daily UTC",
   "license": "CC BY 4.0",
   "attribution": "Llanos, D. R., Open Bitcoin Metrics, metric obm_cdd_btcxdays_daily, https://arxiv.org/abs/2607.03124",
-  "retrieved_at_utc": "2026-12-09T07:43:20.371563+00:00",
+  "retrieved_at_utc": "2026-12-09T23:01:15.740828+00:00",
   "first_date_utc": "2009-01-03",
   "last_date_utc": "2026-12-04",
   "observations": 6545,
