@@ -11,6 +11,7 @@ from engines.research.ibit_asx_forward_close_tape import (
 )
 SYDNEY=ZoneInfo("Australia/Sydney")
 WORKFLOW=Path(__file__).resolve().parents[1]/".github/workflows/research_btc_paired_microstructure.yml"
+MID_SESSION_WORKFLOW=Path(__file__).resolve().parents[1]/".github/workflows/research_cycle_mid_session_watch.yml"
 
 
 def syd(day,hour,minute=0):
@@ -139,6 +140,35 @@ class ExistingPostcloseAsxFallbackTests(unittest.TestCase):
         self.assertIn("git rebase origin/main",x)
         self.assertIn("git push origin HEAD:main",x)
         self.assertIn("if-no-files-found: warn",x)
+
+
+    def test_delayed_mid_session_workflow_has_independent_postclose_asx_fallback_without_new_cron(self):
+        c=MID_SESSION_WORKFLOW.read_text()
+        # Keep the existing three cron entries unchanged; this is an
+        # additional consumer of existing delayed runs, not another schedule.
+        self.assertEqual(c.count("    - cron:"),3)
+        self.assertIn("- cron: '15 23 * * 0-4'",c)
+        self.assertIn("- cron: '17 0,1 * * 1-5'",c)
+        self.assertIn("- cron: '55 0 * * 1-5'",c)
+        marker="- name: Optional same-day Sydney ASX:IBIT post-close fallback"
+        self.assertIn(marker,c)
+        x=c[c.index(marker):]
+        self.assertIn("github.event_name == 'schedule'",x)
+        self.assertIn("asx_ibit_postclose_paired_backup --is-window",x)
+        self.assertIn("asx_ibit_postclose_paired_backup --report",x)
+        self.assertNotIn("steps.capture_window.outputs.eligible",x)
+        self.assertLess(x.index("--is-window"),x.index("pip install 'requests>=2.31'"))
+        self.assertLess(x.index("git fetch origin main"),x.index('git add -- "$path"'))
+        self.assertLess(x.index('cmp -s "$out/checkout_source.csv" "$out/latest_remote_source.csv"'),
+                        x.index('git add -- "$path"'))
+        self.assertIn("git rebase origin/main",x)
+        self.assertIn("git push origin HEAD:main",x)
+        self.assertIn("not_broker_executable",x)
+        self.assertIn("portfolio_writes",x)
+        self.assertIn("no backfill",x.lower())
+        self.assertIn("if-no-files-found: ignore",x)
+        self.assertNotIn("ntfy.sh",x)
+        self.assertNotIn("requests.post",x)
 
 
 if __name__=="__main__":
