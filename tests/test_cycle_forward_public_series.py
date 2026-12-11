@@ -99,5 +99,27 @@ class CycleForwardPublicSeriesRetryTests(unittest.TestCase):
         self.assertEqual(str(fx.index[-1].date()), "2026-12-10")
 
 
+    def test_success_path_matches_shared_bridge_exactly(self):
+        from engines.research import verified_recent_price_bridge as shared
+
+        with patch.object(source.requests, "get", side_effect=[
+            FakeResponse(200, price_payload()),
+            FakeResponse(200, fx_payload()),
+        ]):
+            actual_price, actual_fx = source.fetch_public_series_with_retry(
+                asof="2026-12-11"
+            )
+        with patch.object(shared.requests, "get", side_effect=[
+            FakeResponse(200, price_payload()),
+            FakeResponse(200, fx_payload()),
+        ]):
+            expected_price, expected_fx = shared.fetch_public_series(
+                asof="2026-12-11"
+            )
+
+        pd.testing.assert_frame_equal(actual_price, expected_price)
+        pd.testing.assert_frame_equal(actual_fx, expected_fx)
+
+
 if __name__ == "__main__":
     unittest.main()
