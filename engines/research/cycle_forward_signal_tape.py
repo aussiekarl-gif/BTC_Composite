@@ -33,7 +33,9 @@ from engines.research.cycle_halving_countdown import (
     fetch_halving_countdown, normalise_halving_epoch_metadata,
 )
 from engines.research.top_signal_horse_race import read_exported_history
-from engines.research.verified_recent_price_bridge import fetch_public_series
+from engines.research.cycle_forward_public_series import (
+    fetch_public_series_with_retry as fetch_public_series,
+)
 from engines.research.cycle_forward_kraken_bridge import (
     fetch_completed_kraken_daily, append_verified_kraken_after_blockchain,
 )
